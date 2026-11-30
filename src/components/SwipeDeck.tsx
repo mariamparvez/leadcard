@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { Check } from 'lucide-react'
+import './scan-chip.css'
 
 interface Person {
   name: string
@@ -114,9 +116,20 @@ export default function SwipeDeck() {
           <b>{top.name}</b>
           <span>{top.role}, {top.company}</span>
         </div>
-        {decision === 'right' ? <span className="demo-flag">Call first</span>
-          : decision === 'left' ? <span className="demo-flag quiet">Saved</span>
-          : <span className="demo-flag reading">Reading card</span>}
+        {decision === 'right' ? (
+          <span className="demo-flag"><Check size={13} strokeWidth={3} /> Call first</span>
+        ) : (
+          <span className="scan-chip" aria-label="Card scanned and saved">
+            <span className="mini-card" style={{ ['--brand' as string]: top.brand }}>
+              <i /><i /><i />
+              <span className="gold-line" />
+            </span>
+            <span className="scan-status">
+              <span className="s-reading">Scanning</span>
+              <span className="s-done"><span className="s-tick"><Check size={11} strokeWidth={3.5} /></span>Saved</span>
+            </span>
+          </span>
+        )}
       </div>
 
       <div className="deck-hint">
