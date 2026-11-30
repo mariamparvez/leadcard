@@ -74,23 +74,25 @@ export default function Settings() {
         )}
 
         <section className="panel">
-          <h2>Events</h2>
-          <p>Leads are saved to whichever event is selected.</p>
-          <div className="event-pick">
+          <h2>{events.length ? 'Events' : 'Set up your event'}</h2>
+          {events.length > 1 && <p>Leads are saved to whichever event is selected.</p>}
+          {events.length > 0 && <div className="event-pick">
             {events.map((ev) => (
               <button key={ev.id} className={ev.id === activeEvent?.id ? 'on' : ''} onClick={() => setActiveEvent(ev.id)} aria-pressed={ev.id === activeEvent?.id}>
                 <b>{ev.name}</b>
                 <span>{new Date(`${ev.date}T00:00`).toLocaleDateString([], { dateStyle: 'medium' })}, {fmtTime(ev.start)} to {fmtTime(ev.end)}</span>
               </button>
             ))}
-          </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
-            <button className="btn btn-ghost" onClick={() => setEditing(blank())}>New event</button>
-            {activeEvent && <button className="btn btn-ghost" onClick={() => setEditing(activeEvent)}>Edit selected event</button>}
-          </div>
+          </div>}
+          {!editing && (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
+              {activeEvent && <button className="btn btn-ghost" onClick={() => setEditing(activeEvent)}>Edit event</button>}
+              <button className="btn btn-ghost" onClick={() => setEditing(blank())}>Add another event</button>
+            </div>
+          )}
 
           {editing && (
-            <form className="form" onSubmit={submit} style={{ borderTop: '1px solid var(--line)', paddingTop: 18 }}>
+            <form className="form" onSubmit={submit} style={events.length ? { borderTop: '1px solid var(--line)', paddingTop: 18 } : undefined}>
               <div className="field"><label htmlFor="e-name">Event name</label><input id="e-name" required value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="e.g. Chennai Founders Meetup" /></div>
               <div className="field"><label htmlFor="e-venue">Venue</label><input id="e-venue" value={editing.venue} onChange={(e) => setEditing({ ...editing, venue: e.target.value })} /></div>
               <div className="field"><label htmlFor="e-date">Date</label><input id="e-date" type="date" required value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} /></div>
@@ -100,7 +102,7 @@ export default function Settings() {
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 <button className="btn btn-primary" type="submit">Save event</button>
-                <button className="btn btn-ghost" type="button" onClick={() => setEditing(null)}>Cancel</button>
+                {events.length > 0 && <button className="btn btn-ghost" type="button" onClick={() => setEditing(null)}>Cancel</button>}
               </div>
             </form>
           )}
