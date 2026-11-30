@@ -8,3 +8,25 @@
   .btn-app .app-long { display: inline; }
   .btn-app .app-short { display: none; }
 }
+
+/* Event-day timeline: a connected timeline that fills the box next to the video */
+.day { display: flex; flex-direction: column; }
+.day-track { position: relative; flex: 1; }
+.day-item { grid-template-columns: 56px 14px 1fr; align-items: start; column-gap: 14px; }
+.day-item::after { content: ''; grid-column: 2; grid-row: 1; justify-self: center; width: 12px; height: 12px; margin-top: 3px; border-radius: 50%; background: #fff; border: 3px solid var(--red); box-sizing: border-box; position: relative; z-index: 1; }
+.day-item > div { grid-column: 3; grid-row: 1; }
+.day-item > .day-time { grid-column: 1; grid-row: 1; }
+.day-item:last-child::after { background: var(--red); }
+.day-track::before { content: ''; position: absolute; left: calc(56px + 14px + 6px); top: 10px; bottom: 32px; width: 2px; background: repeating-linear-gradient(to bottom, rgba(252,65,61,.45) 0 6px, transparent 6px 11px); }
+.day-item p { display: block; margin: 2px 0 0; }
+@media (min-width: 760px) {
+  .day { padding: 28px 30px; }
+  .day-track { display: grid; grid-template-rows: repeat(4, 1fr); align-content: stretch; gap: 0; }
+  .day-track::before { top: 12px; bottom: 34px; }
+  .day-time { font-size: 18px; }
+  .day-item h3 { font-size: 18px; }
+  .day-item p { font-size: 15px; }
+}
+
+/* Hero deck hint: readable on any background behind the deck */
+.deck-hint > span { color: var(--ink); background: rgba(255,255,255,.92); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; min-height: 32px; display: inline-flex; align-items: center; box-shadow: inset 0 0 0 1px var(--line); }

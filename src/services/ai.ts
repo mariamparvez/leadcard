@@ -1,4 +1,4 @@
-import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from 'firebase/ai'
+import { getAI, getGenerativeModel, GoogleAIBackend, Schema, ThinkingLevel } from 'firebase/ai'
 import { app, firebaseReady } from './firebase'
 import type { LeadFields } from './types'
 
@@ -9,10 +9,51 @@ const SAMPLES: LeadFields[] = [
 
 const schema = Schema.object({
   properties: {
+    isBusinessCard: Schema.boolean(),
     name: Schema.string(), company: Schema.string(), role: Schema.string(),
     phone: Schema.string(), email: Schema.string(), website: Schema.string(),
   },
 })
+
+/** Main model first; if it is busy or unavailable, try the lighter one. Each gets one retry. */
+const MODELS = ['gemini-3.8-flash', 'gemini-3.8-flash-lite']
+
+async function generate(ai: ReturnType<typeof getAI>, parts: Parameters<ReturnType<typeof getGenerativeModel>['generateContent']>[0]) {
+  let last: unknown
+  for (const name of MODELS) {
+    const model = getGenerativeModel(ai, {
+      model: name,
+      generationConfig: { responseMimeType: 'application/json', responseSchema: schema, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } },
+    })
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await model.generateContent(parts)
+        return res.response.text()
+      } catch (err) {
+        last = err
+        const m = String((err as Error)?.message ?? err).toLowerCase()
+        const busy = /500|503|429|overloaded|high demand|unavailable|resource/.test(m)
+        const gone = /404|not found|no longer available/.test(m)
+        if (gone) break
+        if (!busy) throw err
+        await new Promise((r) => setTimeout(r, 1200))
+      }
+    }
+  }
+  throw last
+}
+
+export interface ReadResult { found: boolean; fields: LeadFields }
+
+/** A plain-language reason for a failed read, shown above the form. */
+export function readError(err: unknown): string {
+  const m = String((err as Error)?.message ?? err).toLowerCase()
+  if (m.includes('app check') || m.includes('appcheck')) return 'Card reading is blocked by a security check. Type the details for now; this is being fixed.'
+  if (m.includes('not been used') || m.includes('disabled') || m.includes('api-not-enabled') || m.includes('permission')) return 'Card reading isn’t switched on for this app yet. Type the details for now.'
+  if (m.includes('quota') || m.includes('429') || m.includes('resource')) return 'Card reading is busy right now. Try again in a minute, or type the details.'
+  if (m.includes('network') || m.includes('fetch') || !navigator.onLine) return 'No internet connection. Type the details, or retake the card when you’re back online.'
+  return 'Couldn’t read the card. Retake it in better light, or type the details.'
+}
 
 function part(dataUrl: string) {
   const [meta, data] = dataUrl.split(',')
@@ -23,25 +64,28 @@ function part(dataUrl: string) {
  * Reads business card photos with Gemini through Firebase AI Logic.
  * Needs "AI Logic" enabled in the Firebase console (Gemini Developer API).
  */
-export async function extractCard(front?: string, back?: string): Promise<LeadFields> {
-  if (!firebaseReady || !app || !front) {
+export async function extractCard(front?: string, back?: string): Promise<ReadResult> {
+  if (!front) return { found: false, fields: { name: '', company: '', role: '', phone: '', email: '', website: '' } }
+  if (!firebaseReady || !app) {
     await new Promise((r) => setTimeout(r, 1400))
-    return SAMPLES[Math.floor(Math.random() * SAMPLES.length)]
+    return { found: true, fields: SAMPLES[Math.floor(Math.random() * SAMPLES.length)] }
   }
   const ai = getAI(app, { backend: new GoogleAIBackend() })
-  const model = getGenerativeModel(ai, {
-    model: 'gemini-2.5-flash',
-    generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
-  })
   const prompt =
-    'These are photos of the front and back of one business card. Extract the person\'s contact details. ' +
-    'Use an empty string for anything not printed on the card. Keep the phone number with its country code if shown. ' +
-    'For website, give the bare domain without https://.'
+    'You are reading business card photos taken at a networking event. The first image is the front of the card; ' +
+    'a second image, if present, is the back. The card may be tilted, partly shadowed or on a busy background. ' +
+    'Set isBusinessCard to false only if no business card or printed contact details are visible at all. ' +
+    'Extract the details of the person the card belongs to: full name, company or organisation, job title as role, ' +
+    'phone (prefer a mobile number; keep the country code and spaces as printed; if there are several, use the first mobile), ' +
+    'email, and website as a bare domain without https:// or www. ' +
+    'Combine information from both sides. Use an empty string for anything not printed. Do not guess or invent details.'
   const images = [front, back].filter(Boolean).map((d) => part(d!))
-  const res = await model.generateContent([prompt, ...images])
-  const out = JSON.parse(res.response.text()) as Partial<LeadFields>
-  return {
-    name: out.name ?? '', company: out.company ?? '', role: out.role ?? '',
-    phone: out.phone ?? '', email: out.email ?? '', website: out.website ?? '',
+  const res = await generate(ai, [prompt, ...images])
+  const out = JSON.parse(res) as Partial<LeadFields> & { isBusinessCard?: boolean }
+  const fields: LeadFields = {
+    name: (out.name ?? '').trim(), company: (out.company ?? '').trim(), role: (out.role ?? '').trim(),
+    phone: (out.phone ?? '').trim(), email: (out.email ?? '').trim().toLowerCase(), website: (out.website ?? '').trim(),
   }
+  const any = Object.values(fields).some(Boolean)
+  return { found: out.isBusinessCard !== false && any, fields }
 }

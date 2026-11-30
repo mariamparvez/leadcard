@@ -1,8 +1,9 @@
 import { useState, type ChangeEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Camera, CreditCard, X } from 'lucide-react'
-import { compressImage, uid, useStore } from '../../services/store'
-import { extractCard } from '../../services/ai'
+import { uid, useStore } from '../../services/store'
+import { extractCard, readError } from '../../services/ai'
+import CameraSheet, { type Shot as Photo } from '../../components/CameraSheet'
 import type { LeadFields } from '../../services/types'
 import { useToast } from '../../components/ui'
 
@@ -12,15 +13,12 @@ const ORDER: Step[] = ['selfie', 'front', 'back', 'review']
 const EMPTY: LeadFields = { name: '', company: '', role: '', phone: '', email: '', website: '' }
 
 function Shot({ kind, value, onPick, label, hint }: {
-  kind: 'selfie' | 'card'; value?: string; onPick: (f: File) => void; label: string; hint: string
+  kind: 'selfie' | 'card'; value?: string; onPick: (p: Photo) => void; label: string; hint: string
 }) {
-  const change = (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0]
-    if (f) onPick(f)
-    e.target.value = ''
-  }
+  const [open, setOpen] = useState(false)
   return (
-    <label className={`shot ${kind} ${value ? 'filled' : ''}`}>
+    <>
+    <button type="button" className={`shot ${kind} ${value ? 'filled' : ''}`} onClick={() => setOpen(true)}>
       {value ? (
         <>
           <img src={value} alt="" />
@@ -34,8 +32,9 @@ function Shot({ kind, value, onPick, label, hint }: {
           <span>{hint}</span>
         </>
       )}
-      <input type="file" accept="image/*" capture={kind === 'selfie' ? 'user' : 'environment'} onChange={change} aria-label={label} />
-    </label>
+    </button>
+    {open && <CameraSheet mode={kind} title={label} onClose={() => setOpen(false)} onShot={(p) => { setOpen(false); onPick(p) }} />}
+    </>
   )
 }
 
@@ -44,26 +43,32 @@ export default function Capture() {
   const toast = useToast()
   const { activeEvent, addLead, canAddLead } = useStore()
   const [step, setStep] = useState<Step>('selfie')
-  const [selfie, setSelfie] = useState<string>()
-  const [front, setFront] = useState<string>()
-  const [back, setBack] = useState<string>()
+  const [front, setFront] = useState<Photo>()
+  const [back, setBack] = useState<Photo>()
+  const [selfiePhoto, setSelfiePhoto] = useState<Photo>()
   const [fields, setFields] = useState<LeadFields>(EMPTY)
   const [fromAi, setFromAi] = useState(false)
   const [notes, setNotes] = useState('')
   const [priority, setPriority] = useState(false)
 
-  const pick = (set: (v: string) => void) => async (f: File) => set(await compressImage(f))
+  const [readMsg, setReadMsg] = useState('')
   if (!canAddLead) return <Navigate to="/app/upgrade" replace />
   const idx = ORDER.indexOf(step === 'reading' ? 'review' : step)
 
   const read = async () => {
     setStep('reading')
+    setReadMsg('')
     try {
-      const out = await extractCard(front, back)
-      setFields(out)
-      setFromAi(true)
-    } catch {
-      toast('Couldn’t read the card. Type the details in instead.')
+      const out = await extractCard(front?.hi, back?.hi)
+      if (!out.found) {
+        setReadMsg('No business card found in the photo. Retake it with the card filling the frame, or type the details.')
+      } else {
+        setFields((f) => ({ ...f, ...out.fields }))
+        setFromAi(true)
+      }
+    } catch (err) {
+      console.error('Card reading failed', err)
+      setReadMsg(readError(err))
     }
     setStep('review')
   }
@@ -79,7 +84,7 @@ export default function Capture() {
     if (!activeEvent) { toast('Set up your event first'); nav('/app/settings'); return }
     addLead({
       id: uid(), eventId: activeEvent.id, ...fields, notes, priority, called: false,
-      selfie, cardFront: front, cardBack: back, createdAt: Date.now(),
+      selfie: selfiePhoto?.lo, cardFront: front?.lo, cardBack: back?.lo, createdAt: Date.now(),
     })
     toast(priority ? `${fields.name || 'Lead'} saved to Call first` : `${fields.name || 'Lead'} saved`)
     nav(priority ? '/app/priority' : '/app/leads')
@@ -103,9 +108,9 @@ export default function Capture() {
           <>
             <h1 className="cap-title">Take a selfie together</h1>
             <p className="cap-hint">It helps you put a face to the name later.</p>
-            <Shot kind="selfie" value={selfie} onPick={pick(setSelfie)} label="Open front camera" hint="Both of you in the frame" />
+            <Shot kind="selfie" value={selfiePhoto?.lo} onPick={setSelfiePhoto} label="Open front camera" hint="Both of you in the frame" />
             <div className="cap-actions">
-              <button className="btn btn-primary btn-lg" disabled={!selfie} onClick={() => setStep('front')}>Next: card front</button>
+              <button className="btn btn-primary btn-lg" disabled={!selfiePhoto} onClick={() => setStep('front')}>Next: card front</button>
               <button className="btn btn-ghost" onClick={() => setStep('front')}>Skip selfie</button>
             </div>
           </>
@@ -115,7 +120,7 @@ export default function Capture() {
           <>
             <h1 className="cap-title">Snap the front of the card</h1>
             <p className="cap-hint">Lay it flat with good light. Fit the card inside the frame.</p>
-            <Shot kind="card" value={front} onPick={pick(setFront)} label="Photograph card front" hint="Name and company side" />
+            <Shot kind="card" value={front?.lo} onPick={setFront} label="Photograph card front" hint="Name and company side" />
             <div className="cap-actions">
               <button className="btn btn-primary btn-lg" disabled={!front} onClick={() => setStep('back')}>Next: card back</button>
               <button className="btn btn-ghost" onClick={() => setStep('review')}>No card, type details</button>
@@ -127,7 +132,7 @@ export default function Capture() {
           <>
             <h1 className="cap-title">Now the back</h1>
             <p className="cap-hint">Many cards have a phone number or address on the back.</p>
-            <Shot kind="card" value={back} onPick={pick(setBack)} label="Photograph card back" hint="Skip if the back is blank" />
+            <Shot kind="card" value={back?.lo} onPick={setBack} label="Photograph card back" hint="Skip if the back is blank" />
             <div className="cap-actions">
               <button className="btn btn-primary btn-lg" onClick={read}>{back ? 'Read card' : 'Back is blank, read card'}</button>
             </div>
@@ -136,7 +141,7 @@ export default function Capture() {
 
         {step === 'reading' && (
           <div className="reading" role="status">
-            <div className="reading-card">{front && <img src={front} alt="" />}<div className="scan" /></div>
+            <div className="reading-card">{front && <img src={front.lo} alt="" />}<div className="scan" /></div>
             <h1 className="cap-title" style={{ fontSize: 24 }}>Reading the card…</h1>
             <p className="cap-hint">Finding the name, company, role and phone number.</p>
           </div>
@@ -145,10 +150,17 @@ export default function Capture() {
         {step === 'review' && (
           <>
             <h1 className="cap-title">Check the details</h1>
-            <p className="cap-hint">{fromAi ? 'Filled in from the card. Fix anything that looks off.' : 'Type in what you know. You can edit it later.'}</p>
-            {(selfie || front || back) && (
+            {readMsg ? (
+              <div className="read-msg" role="alert">
+                <span>{readMsg}</span>
+                {front && <button type="button" className="btn btn-ghost" onClick={() => { setFront(undefined); setBack(undefined); setStep('front') }}>Retake card</button>}
+              </div>
+            ) : (
+              <p className="cap-hint">{fromAi ? 'Filled in from the card. Fix anything that looks off.' : 'Type in what you know. You can edit it later.'}</p>
+            )}
+            {(selfiePhoto || front || back) && (
               <div className="cap-thumbs">
-                {[selfie, front, back].map((s, i) => s ? <img key={i} src={s} alt="" /> : null)}
+                {[selfiePhoto, front, back].map((s, i) => s ? <img key={i} src={s.lo} alt="" /> : null)}
               </div>
             )}
             <form className="form" onSubmit={(e) => { e.preventDefault(); save() }}>

@@ -1,0 +1,30 @@
+/* Step 3 scene: dark, blurred venue light behind a phone, so it sits with the two photos */
+.cf-scene { container-type: inline-size; position: relative; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(120% 90% at 20% 10%, #4a3b36 0%, #241c1b 55%, #161112 100%); display: grid; place-items: center; }
+.cf-bokeh { position: absolute; border-radius: 50%; filter: blur(14px); opacity: .55; }
+.cf-bokeh.b1 { width: 38%; aspect-ratio: 1; left: -8%; top: -12%; background: #f6c98a; }
+.cf-bokeh.b2 { width: 22%; aspect-ratio: 1; right: 6%; top: 8%; background: #ffe7b8; opacity: .4; }
+.cf-bokeh.b3 { width: 30%; aspect-ratio: 1; right: -10%; bottom: -14%; background: #FC413D; opacity: .35; }
+.cf-bokeh.b4 { width: 16%; aspect-ratio: 1; left: 14%; bottom: 4%; background: #9fb7e8; opacity: .3; }
+.cf-phone { position: relative; width: 54%; aspect-ratio: 9 / 15.5; transform: translateY(16%) rotate(-6deg); border-radius: 6cqw; background: #0f0c0c; padding: 1.4cqw; box-shadow: 0 22px 40px rgba(0,0,0,.55), inset 0 0 0 1.5px #3a3232; }
+.cf-screen { height: 100%; border-radius: 4.8cqw; background: #fff; padding: 12% 7% 0; display: grid; align-content: start; gap: 1.4cqw; overflow: hidden; }
+.cf-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .8cqw; }
+.cf-head b { font: 800 3.6cqw/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
+.cf-head span { font-size: 2.4cqw; color: var(--muted); }
+.cf-lead { display: grid; grid-template-columns: 5.6cqw minmax(0, 1fr) 5.6cqw; align-items: center; gap: 1.7cqw; padding: 1.7cqw; border-radius: 2.5cqw; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.cf-lead.hot { background: var(--hl-soft); box-shadow: inset 0 0 0 1px var(--hl-line); }
+.cf-av { width: 5.6cqw; height: 5.6cqw; border-radius: 50%; display: grid; place-items: center; font-size: 2.1cqw; font-weight: 700; background: var(--chip); color: var(--ink); }
+.cf-lead.hot .cf-av { background: var(--hl); }
+.cf-txt { display: grid; min-width: 0; line-height: 1.15; }
+.cf-txt b { font-size: 2.4cqw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.cf-txt small { font-size: 1.95cqw; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-call { width: 5.6cqw; height: 5.6cqw; border-radius: 50%; display: grid; place-items: center; background: var(--chip); color: var(--muted); }
+.cf-lead.hot .cf-call { background: var(--red); color: #fff; }
+/* the second lead gets marked "call first" on a loop */
+.cf-lead.tick { animation: cf-hot 3.4s infinite; }
+.cf-lead.tick .cf-av { animation: cf-av 3.4s infinite; }
+.cf-lead.tick .cf-call { animation: cf-call 3.4s infinite; }
+@keyframes cf-hot { 0%, 30% { background: #fff; box-shadow: inset 0 0 0 1px var(--line); } 40%, 92% { background: var(--hl-soft); box-shadow: inset 0 0 0 1px var(--hl-line); } 100% { background: #fff; } }
+@keyframes cf-av { 0%, 30% { background: var(--chip); } 40%, 92% { background: var(--hl); } 100% { background: var(--chip); } }
+@keyframes cf-call { 0%, 30% { background: var(--chip); color: var(--muted); } 40%, 92% { background: var(--red); color: #fff; } 100% { background: var(--chip); color: var(--muted); } }
+@media (prefers-reduced-motion: reduce) { .cf-lead.tick, .cf-lead.tick .cf-av, .cf-lead.tick .cf-call { animation: none; } }
+.cf-call svg { width: 55%; height: 55%; }
