@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Camera, CreditCard, X } from 'lucide-react'
 import { compressImage, uid, useStore } from '../../services/store'
 import { extractCard } from '../../services/ai'
@@ -42,7 +42,7 @@ function Shot({ kind, value, onPick, label, hint }: {
 export default function Capture() {
   const nav = useNavigate()
   const toast = useToast()
-  const { activeEvent, addLead } = useStore()
+  const { activeEvent, addLead, canAddLead } = useStore()
   const [step, setStep] = useState<Step>('selfie')
   const [selfie, setSelfie] = useState<string>()
   const [front, setFront] = useState<string>()
@@ -53,6 +53,7 @@ export default function Capture() {
   const [priority, setPriority] = useState(false)
 
   const pick = (set: (v: string) => void) => async (f: File) => set(await compressImage(f))
+  if (!canAddLead) return <Navigate to="/app/upgrade" replace />
   const idx = ORDER.indexOf(step === 'reading' ? 'review' : step)
 
   const read = async () => {

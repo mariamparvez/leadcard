@@ -4,12 +4,14 @@ import { ExternalLink, FileSpreadsheet, Loader2, LogOut } from 'lucide-react'
 import { eventStatus, fmtTime, uid, useStore } from '../../services/store'
 import { sendEventToSheet, SHEET_COLUMNS } from '../../services/sheets'
 import { useToast } from '../../components/ui'
+import { Link } from 'react-router-dom'
+import { FREE_LEAD_LIMIT, PRO_PRICE } from '../../config'
 import type { LeadEvent } from '../../services/types'
 
 const blank = (): LeadEvent => ({ id: uid(), name: '', venue: '', date: new Date().toISOString().slice(0, 10), start: '11:00', end: '17:00' })
 
 export default function Settings() {
-  const { events, activeEvent, setActiveEvent, saveEvent, eventLeads, user, signOut, demo } = useStore()
+  const { events, activeEvent, setActiveEvent, saveEvent, eventLeads, user, signOut, demo, plan, leads } = useStore()
   const toast = useToast()
   const nav = useNavigate()
   const [sending, setSending] = useState(false)
@@ -114,6 +116,18 @@ export default function Settings() {
             <p>Firebase isn’t connected on this copy, so leads are kept in this browser and sign-in, card reading and Sheets are simulated.</p>
           </section>
         )}
+
+        <section className="panel">
+          <h2>Plan</h2>
+          {plan.pro ? (
+            <p>LeadCard Pro{plan.until ? `, unlimited leads until ${new Date(plan.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ', unlimited leads'}.</p>
+          ) : (
+            <>
+              <p>Free plan: {Math.min(leads.length, FREE_LEAD_LIMIT)} of {FREE_LEAD_LIMIT} leads used. Pro is {PRO_PRICE} a year for unlimited leads.</p>
+              <Link to="/app/upgrade" className="btn btn-ghost" style={{ marginTop: 14 }}>Upgrade to Pro</Link>
+            </>
+          )}
+        </section>
 
         <section className="panel">
           <h2>Account</h2>

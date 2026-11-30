@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
 import { Clock, MapPin, ScanLine, FileSpreadsheet } from 'lucide-react'
 import { eventStatus, fmtTime, useStore } from '../../services/store'
+import { FREE_LEAD_LIMIT } from '../../config'
+import './upgrade.css'
 import { LeadRow } from '../../components/ui'
 
 export default function Home() {
-  const { activeEvent: ev, eventLeads } = useStore()
+  const { activeEvent: ev, eventLeads, plan, leads } = useStore()
 
   if (!ev) {
     return (
@@ -48,6 +50,13 @@ export default function Home() {
         </Link>
         </div>
         </div>
+
+        {!plan.pro && (
+          <Link to="/app/upgrade" className={`usage ${leads.length >= FREE_LEAD_LIMIT ? 'full' : ''}`}>
+            <span><b>{Math.min(leads.length, FREE_LEAD_LIMIT)} of {FREE_LEAD_LIMIT}</b> free leads used</span>
+            <span className="go">{leads.length >= FREE_LEAD_LIMIT ? 'Upgrade to keep scanning' : 'See Pro'}</span>
+          </Link>
+        )}
 
         {status === 'ended' && (
           <div className="sheet-banner">

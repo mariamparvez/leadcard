@@ -12,6 +12,7 @@ import Capture from './pages/app/Capture'
 import { AllCards, Priority } from './pages/app/Lists'
 import LeadDetail from './pages/app/LeadDetail'
 import Settings from './pages/app/Settings'
+import Upgrade from './pages/app/Upgrade'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -28,6 +29,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="leads" element={<AllCards />} />
               <Route path="leads/:id" element={<LeadDetail />} />
               <Route path="settings" element={<Settings />} />
+              <Route path="upgrade" element={<Upgrade />} />
             </Route>
             <Route path="*" element={<Landing />} />
           </Routes>

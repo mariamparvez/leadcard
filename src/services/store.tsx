@@ -3,6 +3,7 @@ import type { Lead, LeadEvent, User } from './types'
 import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore'
 import { currentUser, signInWithGoogle, signOut as authSignOut, watchUser } from './auth'
 import { db, firebaseReady } from './firebase'
+import { FREE_LEAD_LIMIT } from '../config'
 
 /**
  * App state.
@@ -70,6 +71,16 @@ interface Store {
   addLead: (l: Lead) => void
   updateLead: (id: string, patch: Partial<Lead>) => void
   removeLead: (id: string) => void
+  /** Paid plan. Set by Mariam in Firestore at plans/{uid} once a Razorpay payment arrives. */
+  plan: Plan
+  canAddLead: boolean
+  freeLeft: number
+}
+
+export interface Plan {
+  pro: boolean
+  /** End of the paid year, in ms. */
+  until?: number
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -81,6 +92,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [events, setEvents] = useState<LeadEvent[]>(() => (demo ? load(EVENTS, []) : []))
   const [leads, setLeads] = useState<Lead[]>(() => (demo ? load(LEADS, []) : []))
   const [activeId, setActiveId] = useState<string | null>(() => load(ACTIVE, null))
+  const [plan, setPlan] = useState<Plan>({ pro: false })
 
   useEffect(() => save(ACTIVE, activeId), [activeId])
   useEffect(() => { if (demo) save(EVENTS, events) }, [demo, events])
@@ -99,6 +111,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (u && db) {
         unsubs.push(onSnapshot(collection(db, 'users', u.uid, 'events'), (snap) =>
           setEvents(snap.docs.map((d) => ({ ...(d.data() as LeadEvent), id: d.id })).sort((a, b) => b.date.localeCompare(a.date)))))
+        unsubs.push(onSnapshot(doc(db, 'plans', u.uid), (d) => {
+          const p = d.data() as { pro?: boolean; until?: { toMillis?: () => number } | number } | undefined
+          const until = typeof p?.until === 'number' ? p.until : p?.until?.toMillis?.()
+          setPlan({ pro: Boolean(p?.pro) && (!until || until > Date.now()), until })
+        }, () => setPlan({ pro: false })))
         unsubs.push(onSnapshot(collection(db, 'users', u.uid, 'leads'), (snap) =>
           setLeads(snap.docs.map((d) => ({ ...(d.data() as Lead), id: d.id })))))
       }
@@ -127,7 +144,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const activeEvent = events.find((e) => e.id === activeId) ?? events[0] ?? null
     const ref = (kind: 'events' | 'leads', id: string) => doc(db!, 'users', user!.uid, kind, id)
     const remote = !demo && db && user
+    const freeLeft = Math.max(0, FREE_LEAD_LIMIT - leads.length)
     return {
+      plan,
+      canAddLead: plan.pro || leads.length < FREE_LEAD_LIMIT,
+      freeLeft,
       user, ready, demo, signIn, signOut, events, activeEvent,
       setActiveEvent: setActiveId,
       saveEvent: (e) => {
@@ -150,7 +171,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         else setLeads((all) => all.filter((l) => l.id !== id))
       },
     }
-  }, [user, ready, demo, signIn, signOut, events, activeId, leads])
+  }, [user, ready, demo, signIn, signOut, events, activeId, leads, plan])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
