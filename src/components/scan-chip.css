@@ -1,0 +1,26 @@
+/* Hero demo: a mini card is scanned by a golden line, then ticked as saved. */
+.scan-chip { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 4px 10px 4px 4px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); background: #fff; }
+.mini-card { position: relative; width: 34px; height: 22px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px #e6dcdc, 0 2px 4px rgba(42,31,32,.12); overflow: hidden; padding: 3px 4px; display: grid; align-content: space-between; }
+.mini-card i { display: block; height: 2.5px; border-radius: 2px; background: #d9d0d0; }
+.mini-card i:first-child { width: 55%; background: var(--brand, var(--red)); }
+.mini-card i:nth-child(2) { width: 80%; }
+.mini-card i:nth-child(3) { width: 40%; }
+.gold-line {
+  position: absolute; left: -2px; right: -2px; top: 0; height: 2px; background: #f5b800;
+  box-shadow: 0 0 6px 2px rgba(245,184,0,.55); opacity: 0;
+  animation: gold-scan 1.1s .15s ease-in-out both;
+}
+@keyframes gold-scan { 0% { top: 0; opacity: 1; } 85% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+.scan-status { position: relative; display: grid; font-size: 13px; font-weight: 600; min-width: 64px; }
+.scan-status > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 5px; }
+.s-reading { color: var(--muted); animation: s-out .2s 1.25s ease-out both; }
+.s-done { color: var(--ink); animation: s-in .3s 1.3s cubic-bezier(.2,.8,.2,1) both; }
+.s-tick { width: 16px; height: 16px; border-radius: 50%; background: #1f8a4c; color: #fff; display: grid; place-items: center; animation: tick-pop .35s 1.3s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes s-out { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes s-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes tick-pop { from { transform: scale(0); } }
+.demo-flag { display: inline-flex; align-items: center; gap: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .gold-line { display: none; }
+  .s-reading { display: none; }
+}
