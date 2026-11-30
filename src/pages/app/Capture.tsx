@@ -12,10 +12,11 @@ const ORDER: Step[] = ['selfie', 'front', 'back', 'review']
 
 const EMPTY: LeadFields = { name: '', company: '', role: '', phone: '', email: '', website: '' }
 
-function Shot({ kind, value, onPick, label, hint }: {
+function Shot({ kind, value, onPick, label, hint, autoOpen, extra }: {
   kind: 'selfie' | 'card'; value?: string; onPick: (p: Photo) => void; label: string; hint: string
+  autoOpen?: boolean; extra?: { label: string; onClick: () => void }
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(Boolean(autoOpen && !value))
   return (
     <>
     <button type="button" className={`shot ${kind} ${value ? 'filled' : ''}`} onClick={() => setOpen(true)}>
@@ -33,7 +34,8 @@ function Shot({ kind, value, onPick, label, hint }: {
         </>
       )}
     </button>
-    {open && <CameraSheet mode={kind} title={label} onClose={() => setOpen(false)} onShot={(p) => { setOpen(false); onPick(p) }} />}
+    {open && <CameraSheet mode={kind} title={label} onClose={() => setOpen(false)} onShot={(p) => { setOpen(false); onPick(p) }}
+      extra={extra && { label: extra.label, onClick: () => { setOpen(false); extra.onClick() } }} />}
     </>
   )
 }
@@ -55,11 +57,12 @@ export default function Capture() {
   if (!canAddLead) return <Navigate to="/app/upgrade" replace />
   const idx = ORDER.indexOf(step === 'reading' ? 'review' : step)
 
-  const read = async () => {
+  // null = the back is blank; undefined = use whatever back photo we have
+  const read = async (b: Photo | null | undefined = back) => {
     setStep('reading')
     setReadMsg('')
     try {
-      const out = await extractCard(front?.hi, back?.hi)
+      const out = await extractCard(front?.hi, b ? b.hi : undefined)
       if (!out.found) {
         setReadMsg('No business card found in the photo. Retake it with the card filling the frame, or type the details.')
       } else {
@@ -120,7 +123,7 @@ export default function Capture() {
           <>
             <h1 className="cap-title">Snap the front of the card</h1>
             <p className="cap-hint">Lay it flat with good light. Fit the card inside the frame.</p>
-            <Shot kind="card" value={front?.lo} onPick={setFront} label="Photograph card front" hint="Name and company side" />
+            <Shot kind="card" value={front?.lo} onPick={(p) => { setFront(p); setBack(undefined); setStep('back') }} label="Photograph card front" hint="Name and company side" autoOpen />
             <div className="cap-actions">
               <button className="btn btn-primary btn-lg" disabled={!front} onClick={() => setStep('back')}>Next: card back</button>
               <button className="btn btn-ghost" onClick={() => setStep('review')}>No card, type details</button>
@@ -132,9 +135,10 @@ export default function Capture() {
           <>
             <h1 className="cap-title">Now the back</h1>
             <p className="cap-hint">Many cards have a phone number or address on the back.</p>
-            <Shot kind="card" value={back?.lo} onPick={setBack} label="Photograph card back" hint="Skip if the back is blank" />
+            <Shot kind="card" value={back?.lo} onPick={(p) => { setBack(p); read(p) }} label="Photograph card back" hint="Skip if the back is blank" autoOpen
+              extra={{ label: 'Back is blank', onClick: () => read(null) }} />
             <div className="cap-actions">
-              <button className="btn btn-primary btn-lg" onClick={read}>{back ? 'Read card' : 'Back is blank, read card'}</button>
+              <button className="btn btn-primary btn-lg" onClick={() => read()}>{back ? 'Read card' : 'Back is blank, read card'}</button>
             </div>
           </>
         )}

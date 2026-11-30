@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ImageUp, RefreshCw, X } from 'lucide-react'
+import { CardSpotter, SAMPLE_PAD, SAMPLE_W, type Look } from './cardDetect'
 import './camera.css'
 
 export interface Shot { hi: string; lo: string }
@@ -34,14 +35,19 @@ export function fileToShot(file: File): Promise<Shot> {
   })
 }
 
-export default function CameraSheet({ mode, title, onShot, onClose }: {
+export default function CameraSheet({ mode, title, onShot, onClose, extra }: {
   mode: 'selfie' | 'card'; title: string; onShot: (s: Shot) => void; onClose: () => void
+  extra?: { label: string; onClick: () => void }
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const [facing, setFacing] = useState<'user' | 'environment'>(mode === 'selfie' ? 'user' : 'environment')
   const [state, setState] = useState<'starting' | 'live' | 'blocked'>('starting')
   const [flash, setFlash] = useState(false)
+  const [auto, setAuto] = useState(() => { try { return localStorage.getItem('lc-auto') !== 'off' } catch { return true } })
+  const [look, setLook] = useState<Look | null>(null)
+  const [progress, setProgress] = useState(0)
+  const taken = useRef(false)
 
   useEffect(() => {
     let stream: MediaStream | undefined
@@ -68,6 +74,52 @@ export default function CameraSheet({ mode, title, onShot, onClose }: {
   }, [])
 
   const mirror = facing === 'user'
+
+  // Auto-capture: look at the card area a few times a second and take the photo once a card is in the frame and steady.
+  useEffect(() => {
+    if (mode !== 'card' || !auto || state !== 'live') { setLook(null); setProgress(0); return }
+    const spotter = new CardSpotter()
+    const c = document.createElement('canvas')
+    const g = c.getContext('2d', { willReadFrequently: true })!
+    let steady = 0
+    const NEED = 5
+    const id = window.setInterval(() => {
+      const v = video.current, box = stage.current
+      if (!v || !box || !v.videoWidth || taken.current) return
+      const vw = v.videoWidth, vh = v.videoHeight, bw = box.clientWidth, bh = box.clientHeight
+      const sc = Math.max(bw / vw, bh / vh)
+      const offX = (vw - bw / sc) / 2, offY = (vh - bh / sc) / 2
+      const fw = bw * CARD_W * SAMPLE_PAD, fh = (bw * CARD_W) / CARD_RATIO * SAMPLE_PAD
+      const sx = offX + (bw - fw) / 2 / sc, sy = offY + (bh - fh) / 2 / sc
+      const w = SAMPLE_W, h = Math.round(SAMPLE_W * fh / fw)
+      c.width = w; c.height = h
+      g.drawImage(v, sx, sy, fw / sc, fh / sc, 0, 0, w, h)
+      const r = spotter.check(g.getImageData(0, 0, w, h).data, w, h)
+      setLook(r)
+      steady = r.ok ? steady + 1 : r.sides >= 3 && r.detail ? Math.max(0, steady - 1) : 0
+      setProgress(Math.min(1, steady / NEED))
+      if (steady >= NEED) {
+        taken.current = true
+        try { navigator.vibrate?.(40) } catch { /* not supported */ }
+        snap()
+      }
+    }, 140)
+    return () => window.clearInterval(id)
+  // snap reads refs only, so it does not need to be a dependency
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, auto, state])
+
+  const toggleAuto = () => setAuto((a) => {
+    try { localStorage.setItem('lc-auto', a ? 'off' : 'on') } catch { /* private mode */ }
+    return !a
+  })
+
+  const found = !!look && look.sides >= 3 && look.detail
+  const hint = !auto ? 'Fit the card inside the frame'
+    : !look || look.sides < 3 ? 'Fit the card inside the frame'
+    : !look.detail ? 'Move closer to the card'
+    : !look.sharp ? 'Hold still, focusing…'
+    : progress >= 1 ? 'Got it' : 'Card found, hold steady'
 
   const snap = () => {
     const v = video.current, box = stage.current
@@ -103,15 +155,20 @@ export default function CameraSheet({ mode, title, onShot, onClose }: {
       <div className="cam-top">
         <button className="cam-btn" onClick={onClose} aria-label="Close camera"><X size={24} /></button>
         <span className="cam-title">{title}</span>
-        <button className="cam-btn" onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))} aria-label="Switch camera"><RefreshCw size={22} /></button>
+        <div className="cam-right">
+          {mode === 'card' && (
+            <button className={`cam-auto ${auto ? 'on' : ''}`} onClick={toggleAuto} aria-pressed={auto}>Auto</button>
+          )}
+          <button className="cam-btn" onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))} aria-label="Switch camera"><RefreshCw size={22} /></button>
+        </div>
       </div>
 
       <div className={`cam-stage ${mode}`} ref={stage}>
         <video ref={video} playsInline muted className={mirror ? 'mirror' : ''} />
         {mode === 'card' && state === 'live' && (
-          <div className="cam-frame" style={{ width: `${CARD_W * 100}%` }}>
+          <div className={`cam-frame ${found ? 'found' : ''}`} style={{ width: `${CARD_W * 100}%` }}>
             <i /><i /><i /><i />
-            <span>Fit the card inside the frame</span>
+            <span aria-live="polite">{hint}</span>
           </div>
         )}
         {state === 'starting' && <p className="cam-msg">Opening camera…</p>}
@@ -130,8 +187,12 @@ export default function CameraSheet({ mode, title, onShot, onClose }: {
           <span>Upload</span>
           <input type="file" accept="image/*" onChange={upload} />
         </label>
-        <button className="cam-shutter" onClick={snap} disabled={state !== 'live'} aria-label="Take photo"><span /></button>
-        <span className="cam-side" aria-hidden="true" />
+        <button className="cam-shutter" onClick={snap} disabled={state !== 'live'} aria-label="Take photo"
+          style={{ ['--p' as string]: progress }}>
+          {mode === 'card' && auto && <svg className="cam-ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="37" pathLength="1" /></svg>}
+          <span />
+        </button>
+        {extra ? <button className="cam-extra" onClick={extra.onClick}>{extra.label}</button> : <span className="cam-side" aria-hidden="true" />}
       </div>
     </div>
   )
