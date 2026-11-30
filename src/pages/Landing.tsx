@@ -48,7 +48,7 @@ export default function Landing() {
                 <button className="btn btn-primary btn-lg" onClick={start}><GoogleG size={20} /> Continue with Google</button>
                 <a href="#film" className="btn btn-ghost btn-lg"><Play size={18} /> Watch how it works</a>
               </div>
-              <p className="hero-note">Free while in early access. Works on any phone browser.</p>
+              <p className="hero-note">Your first 20 leads are free. Works on any phone browser.</p>
             </div>
 
             <div className="demo">
