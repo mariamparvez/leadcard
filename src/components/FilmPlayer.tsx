@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Play } from 'lucide-react'
 import './film.css'
 
-const SRC = `${import.meta.env.BASE_URL}leadcard.mp4`
+const SRC = `${import.meta.env.BASE_URL}LEADCARD.mp4`
 
 /** Product film: a cover with a play button; the video loads only when played. */
 export default function FilmPlayer() {
