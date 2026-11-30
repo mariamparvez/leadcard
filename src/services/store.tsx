@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Lead, LeadEvent, User } from './types'
-import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, increment, onSnapshot, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { currentUser, signInWithGoogle, signOut as authSignOut, watchUser } from './auth'
 import { db, firebaseReady } from './firebase'
 import { FREE_LEAD_LIMIT } from '../config'
@@ -93,6 +93,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [leads, setLeads] = useState<Lead[]>(() => (demo ? load(LEADS, []) : []))
   const [activeId, setActiveId] = useState<string | null>(() => load(ACTIVE, null))
   const [plan, setPlan] = useState<Plan>({ pro: false })
+  // Server-side lead counter (users/{uid}/meta/usage). null = not created yet.
+  const [usage, setUsage] = useState<number | null>(null)
 
   useEffect(() => save(ACTIVE, activeId), [activeId])
   useEffect(() => { if (demo) save(EVENTS, events) }, [demo, events])
@@ -116,6 +118,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const until = typeof p?.until === 'number' ? p.until : p?.until?.toMillis?.()
           setPlan({ pro: Boolean(p?.pro) && (!until || until > Date.now()), until })
         }, () => setPlan({ pro: false })))
+        unsubs.push(onSnapshot(doc(db, 'users', u.uid, 'meta', 'usage'), (d) =>
+          setUsage(d.exists() ? Number(d.data().count) || 0 : null), () => setUsage(null)))
         unsubs.push(onSnapshot(collection(db, 'users', u.uid, 'leads'), (snap) =>
           setLeads(snap.docs.map((d) => ({ ...(d.data() as Lead), id: d.id })))))
       }
@@ -144,34 +148,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const activeEvent = events.find((e) => e.id === activeId) ?? events[0] ?? null
     const ref = (kind: 'events' | 'leads', id: string) => doc(db!, 'users', user!.uid, kind, id)
     const remote = !demo && db && user
-    const freeLeft = Math.max(0, FREE_LEAD_LIMIT - leads.length)
+    const used = remote && usage !== null ? usage : leads.length
+    const freeLeft = Math.max(0, FREE_LEAD_LIMIT - used)
+    const usageRef = () => doc(db!, 'users', user!.uid, 'meta', 'usage')
+    const fail = (what: string) => (err: unknown) => console.error(`LeadCard: couldn't ${what}`, err)
     return {
       plan,
-      canAddLead: plan.pro || leads.length < FREE_LEAD_LIMIT,
+      canAddLead: plan.pro || used < FREE_LEAD_LIMIT,
       freeLeft,
       user, ready, demo, signIn, signOut, events, activeEvent,
       setActiveEvent: setActiveId,
       saveEvent: (e) => {
-        if (remote) void setDoc(ref('events', e.id), clean(e))
+        if (remote) setDoc(ref('events', e.id), clean(e)).catch(fail('save the event'))
         else setEvents((all) => (all.some((x) => x.id === e.id) ? all.map((x) => (x.id === e.id ? e : x)) : [...all, e]))
         setActiveId(e.id)
       },
       leads,
       eventLeads: activeEvent ? leads.filter((l) => l.eventId === activeEvent.id) : [],
       addLead: (l) => {
-        if (remote) void setDoc(ref('leads', l.id), clean(l))
-        else setLeads((all) => [...all, l])
+        if (remote) {
+          // The lead and the usage counter are saved together; the server checks the free limit.
+          const b = writeBatch(db!)
+          b.set(ref('leads', l.id), clean(l))
+          b.set(usageRef(), { count: increment(1), last: l.id }, { merge: true })
+          b.commit().catch(fail('save the lead'))
+        } else setLeads((all) => [...all, l])
       },
       updateLead: (id, patch) => {
-        if (remote) void updateDoc(ref('leads', id), clean(patch))
+        if (remote) updateDoc(ref('leads', id), clean(patch)).catch(fail('update the lead'))
         else setLeads((all) => all.map((l) => (l.id === id ? { ...l, ...patch } : l)))
       },
       removeLead: (id) => {
-        if (remote) void deleteDoc(ref('leads', id))
-        else setLeads((all) => all.filter((l) => l.id !== id))
+        if (remote) {
+          if (usage && usage > 0) {
+            const b = writeBatch(db!)
+            b.delete(ref('leads', id))
+            b.set(usageRef(), { count: increment(-1), last: id }, { merge: true })
+            b.commit().catch(fail('delete the lead'))
+          } else deleteDoc(ref('leads', id)).catch(fail('delete the lead'))
+        } else setLeads((all) => all.filter((l) => l.id !== id))
       },
     }
-  }, [user, ready, demo, signIn, signOut, events, activeId, leads, plan])
+  }, [user, ready, demo, signIn, signOut, events, activeId, leads, plan, usage])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

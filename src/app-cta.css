@@ -45,3 +45,21 @@
 @media (max-width: 340px) {
   .l-nav .brand-word { display: none; }
 }
+
+/* Hero deck buttons: never wrap; drop the hint text on small phones */
+.deck-hint { flex-wrap: nowrap; justify-content: center; }
+.deck-hint > *, .deck-hint button { white-space: nowrap; flex: none; }
+@media (max-width: 400px) {
+  .deck-hint > span { display: none; }
+}
+
+/* Hero buttons: always side by side; shorter labels on phones */
+.hero-cta { flex-wrap: nowrap; }
+.hero-cta .btn { white-space: nowrap; }
+.hero-cta .cta-short { display: none; }
+@media (max-width: 520px) {
+  .hero-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hero-cta .btn { min-width: 0; padding: 0 12px; font-size: 15px; gap: 8px; }
+  .hero-cta .cta-long { display: none; }
+  .hero-cta .cta-short { display: inline; }
+}

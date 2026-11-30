@@ -45,10 +45,10 @@ export default function Landing() {
                 Take a selfie with the person and snap their card. LeadCard reads the details and keeps every lead in your Google account.
               </p>
               <div className="hero-cta">
-                <button className="btn btn-primary btn-lg" onClick={start}><GoogleG size={20} /> Continue with Google</button>
-                <a href="#film" className="btn btn-ghost btn-lg"><Play size={18} /> Watch how it works</a>
+                <button className="btn btn-primary btn-lg" onClick={start}><GoogleG size={20} /> <span className="cta-long">Continue with Google</span><span className="cta-short">Start free</span></button>
+                <a href="#film" className="btn btn-ghost btn-lg"><Play size={18} /> <span className="cta-long">Watch how it works</span><span className="cta-short">Watch video</span></a>
               </div>
-              <p className="hero-note">Your first 20 leads are free. Works on any phone browser.</p>
+              <p className="hero-note">Free while in early access. Works on any phone browser.</p>
             </div>
 
             <div className="demo">

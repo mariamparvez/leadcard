@@ -1,9 +1,117 @@
 rules_version = '2';
+
+// LeadCard security rules.
+// Every user can reach only their own data. Every write is checked field by field,
+// and the free plan's 20-lead limit is enforced here on the server, not just in the app.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each signed-in user can read and write only their own events and leads.
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+    function signedIn(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+
+    function str(v, max) { return v is string && v.size() <= max; }
+    function optStr(d, k, max) { return !(k in d) || str(d[k], max); }
+    function optImg(d, k) {
+      return !(k in d) || (d[k] is string && d[k].size() <= 300000
+        && d[k].matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'));
+    }
+
+    function isPro(uid) {
+      let p = get(/databases/$(database)/documents/plans/$(uid));
+      return p != null && p.data.get('pro', false) == true
+        && (!('until' in p.data)
+            || (p.data.until is timestamp && p.data.until > request.time)
+            || (p.data.until is int && p.data.until > request.time.toMillis()));
+    }
+
+    // Paid plans: each user can read their own. Only Mariam (in the console) can set them.
+    match /plans/{uid} {
+      allow read: if signedIn(uid);
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+
+      // ---------- Events ----------
+      function validEvent(d, id) {
+        return d.keys().hasOnly(['id', 'name', 'venue', 'date', 'start', 'end', 'sheetUrl', 'sentToSheetAt'])
+          && d.id == id && str(d.name, 120) && d.name.size() > 0 && str(d.venue, 160)
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.start is string && d.start.matches('^[0-9]{2}:[0-9]{2}$')
+          && d.end is string && d.end.matches('^[0-9]{2}:[0-9]{2}$')
+          && (!('sheetUrl' in d) || (str(d.sheetUrl, 300) && d.sheetUrl.matches('^https://docs[.]google[.]com/.*')))
+          && (!('sentToSheetAt' in d) || d.sentToSheetAt is int);
+      }
+
+      match /events/{eventId} {
+        allow read, delete: if signedIn(uid);
+        allow create, update: if signedIn(uid) && eventId.size() <= 64 && validEvent(request.resource.data, eventId);
+      }
+
+      // ---------- Leads ----------
+      function validLead(d, id) {
+        return d.keys().hasOnly(['id', 'eventId', 'name', 'company', 'role', 'phone', 'email', 'website',
+                                 'notes', 'priority', 'called', 'selfie', 'cardFront', 'cardBack', 'createdAt'])
+          && d.id == id && str(d.eventId, 64) && str(d.name, 120) && str(d.company, 160) && str(d.role, 120)
+          && str(d.phone, 40) && str(d.email, 160) && str(d.website, 160) && str(d.notes, 2000)
+          && d.priority is bool && d.called is bool && d.createdAt is int
+          && optImg(d, 'selfie') && optImg(d, 'cardFront') && optImg(d, 'cardBack');
+      }
+
+      function usagePath() { return /databases/$(database)/documents/users/$(uid)/meta/usage; }
+      function countBefore() { return exists(usagePath()) ? get(usagePath()).data.count : 0; }
+
+      match /leads/{leadId} {
+        allow read: if signedIn(uid);
+
+        // A new lead must be saved together with the usage counter going up by one,
+        // and the free plan stops at 20 unless the user has paid.
+        allow create: if signedIn(uid) && leadId.size() <= 64
+          && validLead(request.resource.data, leadId)
+          && getAfter(usagePath()).data.count == countBefore() + 1
+          && getAfter(usagePath()).data.last == leadId
+          && (getAfter(usagePath()).data.count <= 20 || isPro(uid));
+
+        // Edits can't change who the lead is attached to or when it was made.
+        allow update: if signedIn(uid) && validLead(request.resource.data, leadId)
+          && request.resource.data.eventId == resource.data.eventId
+          && request.resource.data.createdAt == resource.data.createdAt;
+
+        // Deleting frees a slot: the counter goes down by one in the same save.
+        allow delete: if signedIn(uid) && (countBefore() == 0
+          || (getAfter(usagePath()).data.count == countBefore() - 1
+              && getAfter(usagePath()).data.last == leadId));
+      }
+
+      // ---------- Usage counter (only moves together with a lead being added or removed) ----------
+      match /meta/usage {
+        allow read: if signedIn(uid);
+        allow create, update: if signedIn(uid)
+          && request.resource.data.keys().hasOnly(['count', 'last'])
+          && request.resource.data.count is int && request.resource.data.last is string
+          && (
+            (request.resource.data.count == countBefore() + 1
+              && !exists(/databases/$(database)/documents/users/$(uid)/leads/$(request.resource.data.last))
+              && existsAfter(/databases/$(database)/documents/users/$(uid)/leads/$(request.resource.data.last)))
+            ||
+            (request.resource.data.count == countBefore() - 1 && request.resource.data.count >= 0
+              && exists(/databases/$(database)/documents/users/$(uid)/leads/$(request.resource.data.last))
+              && !existsAfter(/databases/$(database)/documents/users/$(uid)/leads/$(request.resource.data.last)))
+          );
+        allow delete: if false;
+      }
+
+      // Anything else under a user is closed.
+      match /{rest=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Everything not listed above is closed.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

@@ -168,16 +168,16 @@ export default function Capture() {
               </div>
             )}
             <form className="form" onSubmit={(e) => { e.preventDefault(); save() }}>
-              <div className="field"><label htmlFor="f-name">Name</label><input id="f-name" value={fields.name} onChange={set('name')} autoComplete="off" required /></div>
+              <div className="field"><label htmlFor="f-name">Name</label><input id="f-name" maxLength={120} value={fields.name} onChange={set('name')} autoComplete="off" required /></div>
               <div className="two">
-                <div className="field"><label htmlFor="f-co">Company</label><input id="f-co" value={fields.company} onChange={set('company')} /></div>
-                <div className="field"><label htmlFor="f-role">Role</label><input id="f-role" value={fields.role} onChange={set('role')} /></div>
+                <div className="field"><label htmlFor="f-co">Company</label><input id="f-co" maxLength={160} value={fields.company} onChange={set('company')} /></div>
+                <div className="field"><label htmlFor="f-role">Role</label><input id="f-role" maxLength={120} value={fields.role} onChange={set('role')} /></div>
               </div>
               <div className="two">
-                <div className="field"><label htmlFor="f-phone">Phone</label><input id="f-phone" type="tel" inputMode="tel" value={fields.phone} onChange={set('phone')} /></div>
-                <div className="field"><label htmlFor="f-email">Email</label><input id="f-email" type="email" inputMode="email" value={fields.email} onChange={set('email')} /></div>
+                <div className="field"><label htmlFor="f-phone">Phone</label><input id="f-phone" maxLength={40} type="tel" inputMode="tel" value={fields.phone} onChange={set('phone')} /></div>
+                <div className="field"><label htmlFor="f-email">Email</label><input id="f-email" maxLength={160} type="email" inputMode="email" value={fields.email} onChange={set('email')} /></div>
               </div>
-              <div className="field"><label htmlFor="f-notes">Notes</label><textarea id="f-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What did you talk about? Any follow-up?" /></div>
+              <div className="field"><label htmlFor="f-notes">Notes</label><textarea id="f-notes" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What did you talk about? Any follow-up?" /></div>
               <label className="prio-toggle">
                 <input type="checkbox" checked={priority} onChange={(e) => setPriority(e.target.checked)} />
                 <span><b>Call first</b><span>Highlights this lead in yellow and adds it to your Call first list.</span></span>
