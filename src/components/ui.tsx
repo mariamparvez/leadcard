@@ -6,11 +6,8 @@ import type { Lead } from '../services/types'
 export function LogoMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
-      <rect width="100" height="100" rx="26" fill="#FC413D" />
-      <path d="M23 24h36l22 22v26a8 8 0 0 1-8 8H23a8 8 0 0 1-8-8V32a8 8 0 0 1 8-8z" fill="#fff" />
-      <path d="M59 24v14a8 8 0 0 0 8 8h14z" fill="#FFD23F" />
-      <rect x="26" y="45" width="22" height="8" rx="4" fill="#1A1414" />
-      <rect x="26" y="59" width="36" height="8" rx="4" fill="#FC413D" />
+      <rect width="100" height="100" rx="24" fill="#FC413D" />
+      <path d="M21 17h11v66H21zM67 17h11v66H51a13 13 0 0 1-13-13V55a13 13 0 0 1 13-13h16zM67 53H51a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h16z" fill="#fff" fillRule="evenodd" />
     </svg>
   )
 }

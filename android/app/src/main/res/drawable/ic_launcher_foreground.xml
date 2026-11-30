@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LeadCard mark: a business card with its top corner folded in yellow (the "call first" fold). -->
+<!-- LeadCard mark: lowercase l and d, side by side, white on the brand red background. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:scaleX="0.66" android:scaleY="0.66" android:translateX="21" android:translateY="21">
-        <path android:fillColor="#FFFFFF" android:pathData="M23,24 h36 l22,22 v26 a8,8 0 0 1 -8,8 h-50 a8,8 0 0 1 -8,-8 v-40 a8,8 0 0 1 8,-8 z" />
-        <path android:fillColor="#FFD23F" android:pathData="M59,24 v14 a8,8 0 0 0 8,8 h14 z" />
-        <path android:fillColor="#1A1414" android:pathData="M30,45 h14 a4,4 0 0 1 0,8 h-14 a4,4 0 0 1 0,-8 z" />
-        <path android:fillColor="#FC413D" android:pathData="M30,59 h28 a4,4 0 0 1 0,8 h-28 a4,4 0 0 1 0,-8 z" />
+    <group android:scaleX="0.6" android:scaleY="0.6" android:translateX="24" android:translateY="24">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M21 17h11v66H21zM67 17h11v66H51a13 13 0 0 1-13-13V55a13 13 0 0 1 13-13h16zM67 53H51a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h16z" />
     </group>
 </vector>

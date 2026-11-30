@@ -11,5 +11,5 @@ export const PRO_PERIOD = 'year'
 export const RAZORPAY_LINK = ''
 export const ANDROID_APK = 'https://github.com/mariamparvez/leadcard/releases/latest/download/LeadCard.apk'
 
-/** reCAPTCHA v3 site key for Firebase App Check (public, not a secret). Card reading needs it. */
+/** reCAPTCHA Enterprise site key for Firebase App Check (public, not a secret). Card reading needs it. */
 export const RECAPTCHA_SITE_KEY = ''
