@@ -175,7 +175,7 @@ export default function CameraSheet({ mode, title, onShot, onClose, extra }: {
         {state === 'blocked' && (
           <div className="cam-msg">
             <b>Camera is blocked</b>
-            <span>Allow camera access for this site in your browser settings, or upload a photo instead.</span>
+            <span>Allow camera access for this site in your browser settings, or pick a photo from your gallery.</span>
           </div>
         )}
         {flash && <div className="cam-flash" />}
@@ -184,7 +184,7 @@ export default function CameraSheet({ mode, title, onShot, onClose, extra }: {
       <div className="cam-bar">
         <label className="cam-side">
           <ImageUp size={22} />
-          <span>Upload</span>
+          <span>Gallery</span>
           <input type="file" accept="image/*" onChange={upload} />
         </label>
         <button className="cam-shutter" onClick={snap} disabled={state !== 'live'} aria-label="Take photo"
