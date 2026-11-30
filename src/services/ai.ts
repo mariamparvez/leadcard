@@ -16,7 +16,7 @@ const schema = Schema.object({
 })
 
 /** Main model first; if it is busy or unavailable, try the lighter one. Each gets one retry. */
-const MODELS = ['gemini-3.8-flash', 'gemini-3.8-flash-lite']
+const MODELS = ['gemini-flash-lite-latest', 'gemini-3.8-flash']
 
 async function generate(ai: ReturnType<typeof getAI>, parts: Parameters<ReturnType<typeof getGenerativeModel>['generateContent']>[0]) {
   let last: unknown
