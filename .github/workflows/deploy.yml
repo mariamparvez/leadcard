@@ -1,0 +1,69 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.src.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # One-time: unpack the uploaded project bundle into real source files.
+      - name: Unpack bundle
+        if: hashFiles('bundle.b64') != ''
+        run: |
+          base64 -d bundle.b64 > bundle.tgz
+          tar -xzf bundle.tgz
+          rm bundle.b64 bundle.tgz
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack LeadCard source"
+          git push
+
+      - name: Check for app source
+        id: src
+        run: echo "ok=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: steps.src.outputs.ok == 'true'
+        with:
+          node-version: 22
+
+      - name: Build
+        if: steps.src.outputs.ok == 'true'
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+        env:
+          BASE: /${{ github.event.repository.name }}/
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.src.outputs.ok == 'true'
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
