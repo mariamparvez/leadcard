@@ -12,4 +12,4 @@ export const RAZORPAY_LINK = ''
 export const ANDROID_APK = 'https://github.com/mariamparvez/leadcard/releases/latest/download/LeadCard.apk'
 
 /** reCAPTCHA Enterprise site key for Firebase App Check (public, not a secret). Card reading needs it. */
-export const RECAPTCHA_SITE_KEY = ''
+export const RECAPTCHA_SITE_KEY = '6LcOBzouAAAAAMplz5zrTEMjpn8hzuN__B8pard-'
