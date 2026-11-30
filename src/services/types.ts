@@ -1,0 +1,37 @@
+export interface User {
+  uid: string
+  name: string
+  email: string
+  photoURL?: string
+}
+
+export interface LeadEvent {
+  id: string
+  name: string
+  venue: string
+  date: string // YYYY-MM-DD
+  start: string // HH:mm
+  end: string // HH:mm
+  sheetUrl?: string
+  sentToSheetAt?: number
+}
+
+export interface Lead {
+  id: string
+  eventId: string
+  name: string
+  company: string
+  role: string
+  phone: string
+  email: string
+  website: string
+  notes: string
+  priority: boolean
+  called: boolean
+  selfie?: string // data URL now, Firebase Storage URL later
+  cardFront?: string
+  cardBack?: string
+  createdAt: number
+}
+
+export type LeadFields = Pick<Lead, 'name' | 'company' | 'role' | 'phone' | 'email' | 'website'>

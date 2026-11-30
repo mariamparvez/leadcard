@@ -1,0 +1,30 @@
+import { initializeApp, type FirebaseApp } from 'firebase/app'
+import { getAuth, type Auth } from 'firebase/auth'
+import { getFirestore, type Firestore } from 'firebase/firestore'
+
+/**
+ * Firebase web config. These values are public identifiers (not secrets);
+ * access is protected by Firestore security rules and authorized domains.
+ * Set them in .env.local (dev) or as GitHub Actions variables (deploy).
+ */
+const config = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+}
+
+/** False until the config is filled in. The app then runs in demo mode on localStorage. */
+export const firebaseReady = Boolean(config.apiKey && config.projectId && config.appId)
+
+export let app: FirebaseApp | null = null
+export let auth: Auth | null = null
+export let db: Firestore | null = null
+
+if (firebaseReady) {
+  app = initializeApp(config)
+  auth = getAuth(app)
+  db = getFirestore(app)
+}

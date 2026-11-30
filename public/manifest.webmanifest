@@ -1,0 +1,19 @@
+{
+  "name": "LeadCard",
+  "short_name": "LeadCard",
+  "description": "Turn networking-event business cards into leads.",
+  "start_url": "./#/app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#FC413D",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { HashRouter, Route, Routes } from 'react-router-dom'
+import './styles.css'
+import { StoreProvider } from './services/store'
+import { ToastProvider } from './components/ui'
+import AppShell from './components/AppShell'
+import Landing from './pages/Landing'
+import SignIn from './pages/SignIn'
+import Home from './pages/app/Home'
+import Capture from './pages/app/Capture'
+import { AllCards, Priority } from './pages/app/Lists'
+import LeadDetail from './pages/app/LeadDetail'
+import Settings from './pages/app/Settings'
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <StoreProvider>
+      <ToastProvider>
+        <HashRouter>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/signin" element={<SignIn />} />
+            <Route path="/app" element={<AppShell />}>
+              <Route index element={<Home />} />
+              <Route path="scan" element={<Capture />} />
+              <Route path="priority" element={<Priority />} />
+              <Route path="leads" element={<AllCards />} />
+              <Route path="leads/:id" element={<LeadDetail />} />
+              <Route path="settings" element={<Settings />} />
+            </Route>
+            <Route path="*" element={<Landing />} />
+          </Routes>
+        </HashRouter>
+      </ToastProvider>
+    </StoreProvider>
+  </StrictMode>,
+)

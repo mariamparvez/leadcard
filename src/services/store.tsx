@@ -1,0 +1,196 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { Lead, LeadEvent, User } from './types'
+import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore'
+import { currentUser, signInWithGoogle, signOut as authSignOut, watchUser } from './auth'
+import { db, firebaseReady } from './firebase'
+
+/**
+ * App state.
+ * With Firebase configured: Firestore at users/{uid}/events/{id} and users/{uid}/leads/{id}
+ * (photos are compressed JPEGs stored on the lead document).
+ * Without it: demo mode in localStorage, with a sample event.
+ */
+const LEADS = 'leadcard.leads'
+const EVENTS = 'leadcard.events'
+const ACTIVE = 'leadcard.activeEvent'
+
+function load<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : fallback
+  } catch {
+    return fallback
+  }
+}
+function save(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* storage full */
+  }
+}
+/** Firestore rejects undefined fields. */
+function clean<T extends object>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T
+}
+
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+const today = () => new Date().toISOString().slice(0, 10)
+
+function seed(): { events: LeadEvent[]; leads: Lead[] } {
+  const ev: LeadEvent = { id: 'evt-demo', name: 'Chennai Founders Meetup', venue: 'ITC Grand Chola, Chennai', date: today(), start: '11:00', end: '17:00' }
+  const base = new Date(`${ev.date}T11:20:00`).getTime()
+  const rows: [string, string, string, string, string, boolean, string][] = [
+    ['Karthik Raman', 'Northwind Logistics', 'Head of Partnerships', '+91 98400 21734', 'karthik@northwind.in', true, 'Wants a pilot for 3 warehouses before March'],
+    ['Ananya Iyer', 'Brightpath Health', 'Product Director', '+91 99620 55108', 'ananya.iyer@brightpath.co', false, 'Hiring a design lead'],
+    ['Rohit Menon', 'Kovai Textiles', 'Founder & CEO', '+91 94430 77821', 'rohit@kovaitex.com', true, 'Asked for pricing deck'],
+    ['Divya Krishnan', 'Saffron Studio', 'Creative Director', '+91 98410 66320', 'divya@saffron.studio', false, ''],
+    ['Fatima Sheikh', 'Lumen Fintech', 'VP Engineering', '+91 90030 41296', 'fatima@lumenpay.io', false, 'Met at the payments panel'],
+    ['Arjun Nair', 'Tidepool Ventures', 'Partner', '+91 98844 10257', 'arjun@tidepool.vc', true, 'Intro to portfolio companies'],
+  ]
+  const leads = rows.map(([name, company, role, phone, email, priority, notes], i) => ({
+    id: uid(), eventId: ev.id, name, company, role, phone, email,
+    website: email.split('@')[1], notes, priority, called: false, createdAt: base + i * 47 * 60000,
+  }))
+  return { events: [ev], leads }
+}
+
+interface Store {
+  user: User | null
+  ready: boolean
+  demo: boolean
+  signIn: () => Promise<void>
+  signOut: () => Promise<void>
+  events: LeadEvent[]
+  activeEvent: LeadEvent | null
+  setActiveEvent: (id: string) => void
+  saveEvent: (e: LeadEvent) => void
+  leads: Lead[]
+  eventLeads: Lead[]
+  addLead: (l: Lead) => void
+  updateLead: (id: string, patch: Partial<Lead>) => void
+  removeLead: (id: string) => void
+}
+
+const Ctx = createContext<Store | null>(null)
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const demo = !firebaseReady
+  const [user, setUser] = useState<User | null>(demo ? currentUser() : null)
+  const [ready, setReady] = useState(demo)
+  const [events, setEvents] = useState<LeadEvent[]>(() => (demo ? load(EVENTS, []) : []))
+  const [leads, setLeads] = useState<Lead[]>(() => (demo ? load(LEADS, []) : []))
+  const [activeId, setActiveId] = useState<string | null>(() => load(ACTIVE, null))
+
+  useEffect(() => save(ACTIVE, activeId), [activeId])
+  useEffect(() => { if (demo) save(EVENTS, events) }, [demo, events])
+  useEffect(() => { if (demo) save(LEADS, leads) }, [demo, leads])
+
+  // Firebase: follow the signed-in user and their data live.
+  useEffect(() => {
+    if (demo) return
+    let unsubs: (() => void)[] = []
+    const stop = watchUser((u) => {
+      unsubs.forEach((f) => f())
+      unsubs = []
+      setUser(u)
+      setEvents([])
+      setLeads([])
+      if (u && db) {
+        unsubs.push(onSnapshot(collection(db, 'users', u.uid, 'events'), (snap) =>
+          setEvents(snap.docs.map((d) => ({ ...(d.data() as LeadEvent), id: d.id })).sort((a, b) => b.date.localeCompare(a.date)))))
+        unsubs.push(onSnapshot(collection(db, 'users', u.uid, 'leads'), (snap) =>
+          setLeads(snap.docs.map((d) => ({ ...(d.data() as Lead), id: d.id })))))
+      }
+      setReady(true)
+    })
+    return () => { stop(); unsubs.forEach((f) => f()) }
+  }, [demo])
+
+  const signIn = useCallback(async () => {
+    const u = await signInWithGoogle()
+    if (demo && events.length === 0) {
+      const s = seed()
+      setEvents(s.events)
+      setLeads(s.leads)
+      setActiveId(s.events[0].id)
+    }
+    setUser(u)
+  }, [demo, events.length])
+
+  const signOut = useCallback(async () => {
+    await authSignOut()
+    setUser(null)
+  }, [])
+
+  const value = useMemo<Store>(() => {
+    const activeEvent = events.find((e) => e.id === activeId) ?? events[0] ?? null
+    const ref = (kind: 'events' | 'leads', id: string) => doc(db!, 'users', user!.uid, kind, id)
+    const remote = !demo && db && user
+    return {
+      user, ready, demo, signIn, signOut, events, activeEvent,
+      setActiveEvent: setActiveId,
+      saveEvent: (e) => {
+        if (remote) void setDoc(ref('events', e.id), clean(e))
+        else setEvents((all) => (all.some((x) => x.id === e.id) ? all.map((x) => (x.id === e.id ? e : x)) : [...all, e]))
+        setActiveId(e.id)
+      },
+      leads,
+      eventLeads: activeEvent ? leads.filter((l) => l.eventId === activeEvent.id) : [],
+      addLead: (l) => {
+        if (remote) void setDoc(ref('leads', l.id), clean(l))
+        else setLeads((all) => [...all, l])
+      },
+      updateLead: (id, patch) => {
+        if (remote) void updateDoc(ref('leads', id), clean(patch))
+        else setLeads((all) => all.map((l) => (l.id === id ? { ...l, ...patch } : l)))
+      },
+      removeLead: (id) => {
+        if (remote) void deleteDoc(ref('leads', id))
+        else setLeads((all) => all.filter((l) => l.id !== id))
+      },
+    }
+  }, [user, ready, demo, signIn, signOut, events, activeId, leads])
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+export function useStore() {
+  const s = useContext(Ctx)
+  if (!s) throw new Error('useStore must be used inside StoreProvider')
+  return s
+}
+
+/** Shrinks a photo before storing it (keeps uploads fast on event Wi-Fi). */
+export function compressImage(file: File, max = 760, quality = 0.7): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.width, img.height))
+      const c = document.createElement('canvas')
+      c.width = Math.round(img.width * scale)
+      c.height = Math.round(img.height * scale)
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+      URL.revokeObjectURL(url)
+      resolve(c.toDataURL('image/jpeg', quality))
+    }
+    img.onerror = reject
+    img.src = url
+  })
+}
+
+export function fmtTime(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number)
+  const d = new Date()
+  d.setHours(h, m)
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+}
+
+export function eventStatus(e: LeadEvent, now = new Date()): 'upcoming' | 'live' | 'ended' {
+  const s = new Date(`${e.date}T${e.start}`)
+  const end = new Date(`${e.date}T${e.end}`)
+  if (now < s) return 'upcoming'
+  if (now > end) return 'ended'
+  return 'live'
+}
