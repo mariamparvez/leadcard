@@ -1,25 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LeadCard mark: a tilted business card with a red dot and two lines (one yellow). -->
+<!-- LeadCard mark: a business card with its top corner folded in yellow (the "call first" fold). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:rotation="-8">
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M37,40 h34 a4,4 0 0 1 4,4 v20 a4,4 0 0 1 -4,4 h-34 a4,4 0 0 1 -4,-4 v-20 a4,4 0 0 1 4,-4 z" />
-        <path
-            android:fillColor="#FC413D"
-            android:pathData="M45,54 m-4.5,0 a4.5,4.5 0 1 0 9,0 a4.5,4.5 0 1 0 -9,0" />
-        <path
-            android:fillColor="#FC413D"
-            android:pathData="M55,49.5 h11 a1.5,1.5 0 0 1 0,3 h-11 a1.5,1.5 0 0 1 0,-3 z" />
-        <path
-            android:fillColor="#FFDD3C"
-            android:pathData="M55,55.5 h7 a1.5,1.5 0 0 1 0,3 h-7 a1.5,1.5 0 0 1 0,-3 z" />
+    <group android:scaleX="0.66" android:scaleY="0.66" android:translateX="21" android:translateY="21">
+        <path android:fillColor="#FFFFFF" android:pathData="M23,24 h36 l22,22 v26 a8,8 0 0 1 -8,8 h-50 a8,8 0 0 1 -8,-8 v-40 a8,8 0 0 1 8,-8 z" />
+        <path android:fillColor="#FFD23F" android:pathData="M59,24 v14 a8,8 0 0 0 8,8 h14 z" />
+        <path android:fillColor="#1A1414" android:pathData="M30,45 h14 a4,4 0 0 1 0,8 h-14 a4,4 0 0 1 0,-8 z" />
+        <path android:fillColor="#FC413D" android:pathData="M30,59 h28 a4,4 0 0 1 0,8 h-28 a4,4 0 0 1 0,-8 z" />
     </group>
 </vector>

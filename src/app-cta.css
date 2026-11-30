@@ -1,0 +1,10 @@
+/* Android app button in the landing header */
+.l-nav-links { display: none; }
+.l-nav .wrap > .btn-app { margin-left: auto; margin-right: 10px; }
+.btn-app { text-decoration: none; color: var(--red-ink); background: #fff; border: 1.5px solid var(--red); font-weight: 600; }
+.btn-app:hover { background: #FFF1F0; }
+.btn-app .app-long { display: none; }
+@media (min-width: 760px) {
+  .btn-app .app-long { display: inline; }
+  .btn-app .app-short { display: none; }
+}

@@ -5,12 +5,12 @@ import type { Lead } from '../services/types'
 
 export function LogoMark({ size = 32 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="#FC413D" />
-      <rect x="6.5" y="9" width="19" height="13" rx="2.5" fill="#fff" transform="rotate(-8 16 15.5)" />
-      <circle cx="12.6" cy="15.4" r="2.6" fill="#FC413D" />
-      <rect x="16.6" y="13.3" width="6" height="1.8" rx=".9" fill="#FC413D" transform="rotate(-8 16 15.5)" />
-      <rect x="16.6" y="16.6" width="4" height="1.8" rx=".9" fill="#FFDD3C" transform="rotate(-8 16 15.5)" />
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
+      <rect width="100" height="100" rx="26" fill="#FC413D" />
+      <path d="M23 24h36l22 22v26a8 8 0 0 1-8 8H23a8 8 0 0 1-8-8V32a8 8 0 0 1 8-8z" fill="#fff" />
+      <path d="M59 24v14a8 8 0 0 0 8 8h14z" fill="#FFD23F" />
+      <rect x="26" y="45" width="22" height="8" rx="4" fill="#1A1414" />
+      <rect x="26" y="59" width="36" height="8" rx="4" fill="#FC413D" />
     </svg>
   )
 }

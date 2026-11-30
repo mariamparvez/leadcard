@@ -9,3 +9,4 @@ export const PRO_PERIOD = 'year'
  * Until it is set, the Pay button shows "Payments open soon".
  */
 export const RAZORPAY_LINK = ''
+export const ANDROID_APK = 'https://github.com/mariamparvez/leadcard/releases/latest/download/LeadCard.apk'

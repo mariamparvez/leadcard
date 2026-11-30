@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Database, FileSpreadsheet, Play, ShieldCheck } from 'lucide-react'
+import { Database, FileSpreadsheet, Play, ShieldCheck, Smartphone } from 'lucide-react'
+import { ANDROID_APK } from '../config'
+import '../app-cta.css'
 import SwipeDeck from '../components/SwipeDeck'
 import FilmPlayer from '../components/FilmPlayer'
 import stepSelfie from '../assets/step-selfie.webp'
@@ -25,11 +27,9 @@ export default function Landing() {
       <header className={`l-nav ${scrolled ? 'scrolled' : ''}`}>
         <div className="wrap">
           <Brand />
-          <nav className="l-nav-links" aria-label="Page sections">
-            <a href="#how">How it works</a>
-            <a href="#day">Event day</a>
-            <a href="#google">Your data</a>
-          </nav>
+          <a className="btn btn-app" href={ANDROID_APK} download>
+            <Smartphone size={17} /> <span className="app-long">Get the Android app</span><span className="app-short">Get app</span>
+          </a>
           <button className="btn btn-google" onClick={start}>
             {user ? 'Open app' : <><GoogleG size={18} /> Sign in</>}
           </button>
