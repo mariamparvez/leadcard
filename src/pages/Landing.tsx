@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Database, FileSpreadsheet, Play, ShieldCheck } from 'lucide-react'
 import SwipeDeck from '../components/SwipeDeck'
+import FilmPlayer from '../components/FilmPlayer'
 import stepSelfie from '../assets/step-selfie.webp'
 import stepCard from '../assets/step-card.webp'
 import CallFirstDemo from '../components/CallFirstDemo'
@@ -108,15 +109,7 @@ export default function Landing() {
                 </div>
               </div>
             </div>
-            <div id="film"><div className="film">
-                <div className="film-stripes" />
-                <div className="film-inner">
-                  <div className="film-play"><Play size={26} fill="#fff" /></div>
-                  <h2 style={{ fontSize: 'clamp(20px, 3vw, 28px)', fontWeight: 800 }}>See LeadCard at an event</h2>
-                  <p>A 60-second film is on its way. Until then, try the sample event.</p>
-                </div>
-              </div>
-            </div>
+            <FilmPlayer />
             </div>
           </div>
         </section>
