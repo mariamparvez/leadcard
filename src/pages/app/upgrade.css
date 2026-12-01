@@ -1,13 +1,13 @@
 /* Upgrade / payment page */
 .pay-back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; margin: 4px 0 10px; }
-.pay-card { background: #fff; border-radius: 20px; padding: 22px; box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 14px; max-width: 520px; }
-.pay-badge { width: fit-content; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--hl); }
+.pay-card { background: #fff; border-radius: 8px; padding: 22px; box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 14px; max-width: 520px; }
+.pay-badge { width: fit-content; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 4px; background: var(--hl); }
 .pay-meter { display: grid; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
 .pay-meter-bar { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
 .pay-meter-bar i { display: block; height: 100%; background: var(--red); border-radius: 4px; }
 .pay-title { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
 .pay-sub { color: var(--muted); }
-.pay-price { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--blush-2); }
+.pay-price { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px; border-radius: 8px; background: var(--blush-2); }
 .pay-price b { font: 800 34px/1 var(--display); letter-spacing: -0.03em; color: var(--ink); }
 .pay-price span { color: var(--muted); font-size: 14px; }
 .pay-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -16,7 +16,7 @@
 .pay-fine { font-size: 13px; color: var(--muted); }
 
 /* Free-plan usage line on the home screen */
-.usage { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; color: var(--muted); text-decoration: none; }
+.usage { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; color: var(--muted); text-decoration: none; }
 .usage b { color: var(--ink); }
 .usage .go { color: var(--red-ink); font-weight: 700; white-space: nowrap; }
 .usage.full { background: var(--hl-soft); box-shadow: inset 0 0 0 1px var(--hl-line); }

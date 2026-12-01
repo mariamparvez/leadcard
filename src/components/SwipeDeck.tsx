@@ -111,7 +111,7 @@ export default function SwipeDeck() {
 
       {/* Always shows the card on top of the deck, so the details match. */}
       <div className="demo-row" key={top.name}>
-        <div className="avatar" style={{ width: 40, height: 40, borderRadius: 11 }}>{initials(top.name)}</div>
+        <div className="avatar" style={{ width: 40, height: 40, borderRadius: 8 }}>{initials(top.name)}</div>
         <div className="who">
           <b>{top.name}</b>
           <span>{top.role}, {top.company}</span>

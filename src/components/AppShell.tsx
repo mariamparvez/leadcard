@@ -30,7 +30,7 @@ export default function AppShell() {
         <NavLink to="/app/leads" className="side-link"><LayoutGrid size={20} /> All cards<span style={{ marginLeft: 'auto', fontSize: 13 }}>{total}</span></NavLink>
         <NavLink to="/app/settings" className="side-link"><Settings size={20} /> Event & Sheets</NavLink>
         <div className="side-foot">
-          <div className="avatar" style={{ width: 36, height: 36, borderRadius: 10, fontSize: 13 }}>{initials(user.name)}</div>
+          <div className="avatar" style={{ width: 36, height: 36, borderRadius: 8, fontSize: 13 }}>{initials(user.name)}</div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontWeight: 600, fontSize: 14 }}>{user.name}</div>
             <div style={{ fontSize: 12, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.email}</div>

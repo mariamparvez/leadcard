@@ -28,7 +28,7 @@ export default function FilmPlayer() {
           <span className="film-inner">
             <span className="film-play"><Play size={26} fill="#fff" /></span>
             <span className="film-title">{failed ? 'Video coming soon' : 'Why I built LeadCard'}</span>
-            <span className="film-sub">{failed ? 'Check back shortly.' : 'Mariam explains it in 75 seconds'}</span>
+            <span className="film-sub">{failed ? 'Check back shortly.' : 'Hear it from Mariam'}</span>
           </span>
         </button>
       )}
