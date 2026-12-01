@@ -1,0 +1,58 @@
+import type { Lead, LeadEvent, Profile } from './types'
+import { meetWhen } from './calendar'
+
+/** The user's intro is "ready" once we know at least their name. */
+export const introReady = (p: Profile | null | undefined) => Boolean(p && p.name.trim())
+
+const firstName = (full: string) => full.trim().split(/\s+/)[0] || 'there'
+
+function when(event: LeadEvent | undefined) {
+  if (!event) return 'recently'
+  const today = new Date().toISOString().slice(0, 10)
+  if (event.date === today) return 'today'
+  const d = new Date(`${event.date}T00:00`)
+  return `on ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`
+}
+
+export interface FollowUp { subject: string; body: string }
+
+/** One message, used for both WhatsApp and email. The user can edit it before sending. */
+export function buildFollowUp(profile: Profile, lead: Lead, event?: LeadEvent): FollowUp {
+  const me = profile.name.trim()
+  const biz = profile.business.trim()
+  const where = event?.name ? `at ${event.name} ${when(event)}` : when(event)
+  const lines = [
+    `Hi ${firstName(lead.name)},`,
+    '',
+    `I'm ${me}${biz ? ` from ${biz}` : ''}. We met ${where}${lead.company ? `. It was great hearing about ${lead.company}` : ''}.`,
+  ]
+  if (profile.pitch.trim()) lines.push(profile.pitch.trim())
+  lines.push('', lead.meetLink && lead.meetAt
+    ? `I'd love to continue the conversation, so I've set up a quick Google Meet for ${meetWhen(lead.meetAt)}:\n${lead.meetLink}\nIf that time doesn't suit you, just reply with one that does.`
+    : `I'd love to continue the conversation. What time works for you to connect this week?`)
+  lines.push('', `Thanks,`, me)
+  return {
+    subject: event?.name ? `Great meeting you at ${event.name}` : `Great meeting you`,
+    body: lines.join('\n'),
+  }
+}
+
+/** Phone number in the international digits-only form WhatsApp links need. */
+export function waNumber(phone: string, country = '91') {
+  const raw = phone.trim()
+  let d = raw.replace(/\D/g, '')
+  if (!d) return ''
+  if (raw.startsWith('+') || raw.startsWith('00')) return raw.startsWith('00') ? d.slice(2) : d
+  if (d.length === 11 && d.startsWith('0')) d = d.slice(1)
+  if (d.length <= 10) d = `${country.replace(/\D/g, '') || '91'}${d}`
+  return d
+}
+
+export const whatsappLink = (phone: string, text: string, country?: string) =>
+  `https://wa.me/${waNumber(phone, country)}?text=${encodeURIComponent(text)}`
+
+export const emailLink = (to: string, subject: string, body: string) =>
+  `mailto:${to.replace(/[^\w.+@-]/g, '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+
+export const gmailLink = (to: string, subject: string, body: string) =>
+  `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`

@@ -53,10 +53,15 @@ service cloud.firestore {
       // ---------- Leads ----------
       function validLead(d, id) {
         return d.keys().hasOnly(['id', 'eventId', 'name', 'company', 'role', 'phone', 'email', 'website',
-                                 'notes', 'priority', 'called', 'selfie', 'cardFront', 'cardBack', 'createdAt'])
+                                 'notes', 'priority', 'called', 'selfie', 'cardFront', 'cardBack', 'createdAt', 'followedUpAt',
+                                 'meetAt', 'meetLink', 'meetId'])
           && d.id == id && str(d.eventId, 64) && str(d.name, 120) && str(d.company, 160) && str(d.role, 120)
           && str(d.phone, 40) && str(d.email, 160) && str(d.website, 160) && str(d.notes, 2000)
           && d.priority is bool && d.called is bool && d.createdAt is int
+          && (!('followedUpAt' in d) || d.followedUpAt is int)
+          && (!('meetAt' in d) || d.meetAt is int)
+          && (!('meetLink' in d) || (str(d.meetLink, 120) && d.meetLink.matches('^https://meet[.]google[.]com/[a-z0-9-]+$')))
+          && (!('meetId' in d) || (str(d.meetId, 1024) && d.meetId.matches('^[A-Za-z0-9_-]+$')))
           && optImg(d, 'selfie') && optImg(d, 'cardFront') && optImg(d, 'cardBack');
       }
 
@@ -101,6 +106,18 @@ service cloud.firestore {
               && !existsAfter(/databases/$(database)/documents/users/$(uid)/leads/$(request.resource.data.last)))
           );
         allow delete: if false;
+      }
+
+      // ---------- Your intro (used to write follow-up messages) ----------
+      match /meta/profile {
+        allow read: if signedIn(uid);
+        allow create, update: if signedIn(uid)
+          && request.resource.data.keys().hasOnly(['name', 'business', 'pitch', 'country'])
+          && str(request.resource.data.name, 80) && request.resource.data.name.size() > 0
+          && optStr(request.resource.data, 'business', 120)
+          && optStr(request.resource.data, 'pitch', 400)
+          && (!('country' in request.resource.data) || request.resource.data.country.matches('^[0-9]{1,4}$'));
+        allow delete: if signedIn(uid);
       }
 
       // Anything else under a user is closed.

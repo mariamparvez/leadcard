@@ -2,6 +2,7 @@ import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-route
 import { CalendarDays, LayoutGrid, LogOut, ScanLine, Settings, Star } from 'lucide-react'
 import { eventStatus, useStore } from '../services/store'
 import { Brand, initials } from './ui'
+import FollowUpSheet from './FollowUpSheet'
 
 export default function AppShell() {
   const { user, ready, eventLeads, activeEvent, signOut } = useStore()
@@ -20,6 +21,7 @@ export default function AppShell() {
 
   return (
     <div className="app">
+      <FollowUpSheet />
       <aside className="side" aria-label="Main">
         <Brand to="/app" />
         <NavLink to="/app/scan" className="btn btn-primary"><ScanLine size={20} /> Scan a lead</NavLink>

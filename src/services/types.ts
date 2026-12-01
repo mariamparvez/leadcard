@@ -32,6 +32,19 @@ export interface Lead {
   cardFront?: string
   cardBack?: string
   createdAt: number
+  followedUpAt?: number
+  /** Google Meet booked from the follow-up. */
+  meetAt?: number
+  meetLink?: string
+  meetId?: string
+}
+
+/** How the user introduces themselves in follow-up messages. Set up once, before the event. */
+export interface Profile {
+  name: string
+  business: string
+  pitch: string
+  country: string // dialling code for numbers printed without one, e.g. 91
 }
 
 export type LeadFields = Pick<Lead, 'name' | 'company' | 'role' | 'phone' | 'email' | 'website'>

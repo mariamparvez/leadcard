@@ -1,0 +1,32 @@
+.fu-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(26,20,20,.45); display: flex; align-items: flex-end; justify-content: center; }
+.fu-sheet { width: min(560px, 100%); max-height: 92dvh; overflow: auto; background: #fff; border-radius: 22px 22px 0 0; padding: 18px 18px max(18px, env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
+@media (min-width: 760px) { .fu-backdrop { align-items: center; } .fu-sheet { border-radius: 22px; } }
+.fu-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.fu-head h2 { font: 800 20px/1.2 var(--display); letter-spacing: -0.02em; margin: 0; }
+.fu-head p { margin: 2px 0 0; color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fu-body { display: grid; gap: 12px; }
+.fu-body textarea { width: 100%; font: inherit; line-height: 1.45; resize: vertical; }
+.fu-note { margin: 0; color: var(--muted); font-size: 15px; }
+.fu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fu-actions .btn { justify-content: center; text-decoration: none; }
+.fu-wa { background: #1FAF54; color: #fff; }
+.fu-wa:hover { background: #18984A; }
+.fu-missing { display: grid; place-items: center; text-align: center; font-size: 13px; color: var(--muted); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); padding: 8px; }
+.fu-gmail { justify-self: center; font-size: 14px; color: var(--red-ink); }
+.fu-fine { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
+.intro-form { display: grid; gap: 10px; }
+.intro-form textarea { width: 100%; font: inherit; resize: vertical; }
+.fu-share { justify-content: center; width: 100%; }
+
+.fu-slot { border: 1px solid var(--line, #E7E2DC); border-radius: 16px; padding: 14px; margin-bottom: 16px; background: var(--paper-2, #FAF8F5); }
+.fu-slot-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 15px; }
+.fu-slot-head svg { color: #1A73E8; flex: none; }
+.fu-chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 10px; scrollbar-width: none; }
+.fu-chip { flex: none; border: 1px solid var(--line, #E7E2DC); background: #fff; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.fu-chip.on { background: #1A1A1A; color: #fff; border-color: #1A1A1A; }
+.fu-slot-row { display: flex; gap: 8px; }
+.fu-slot-row input { flex: 1; min-width: 0; }
+.fu-slot-row .btn { flex: none; }
+.fu-meetlink { display: block; margin-top: 8px; font-size: 14px; color: #1A73E8; word-break: break-all; }
+.btn-dark { background: #1A1A1A; color: #fff; }
+.btn:disabled { opacity: .6; cursor: default; }

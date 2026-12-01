@@ -43,7 +43,7 @@ function Shot({ kind, value, onPick, label, hint, autoOpen, extra }: {
 export default function Capture() {
   const nav = useNavigate()
   const toast = useToast()
-  const { activeEvent, addLead, canAddLead } = useStore()
+  const { activeEvent, addLead, canAddLead, openFollowUp } = useStore()
   const [step, setStep] = useState<Step>('selfie')
   const [front, setFront] = useState<Photo>()
   const [back, setBack] = useState<Photo>()
@@ -85,12 +85,15 @@ export default function Capture() {
 
   const save = () => {
     if (!activeEvent) { toast('Set up your event first'); nav('/app/settings'); return }
+    const id = uid()
     addLead({
-      id: uid(), eventId: activeEvent.id, ...fields, notes, priority, called: false,
+      id, eventId: activeEvent.id, ...fields, notes, priority, called: false,
       selfie: selfiePhoto?.lo, cardFront: front?.lo, cardBack: back?.lo, createdAt: Date.now(),
     })
     toast(priority ? `${fields.name || 'Lead'} saved to Call first` : `${fields.name || 'Lead'} saved`)
     nav(priority ? '/app/priority' : '/app/leads')
+    // Call first: open the ready-written WhatsApp and email follow-up straight away.
+    if (priority && (fields.phone || fields.email)) setTimeout(() => openFollowUp(id), 300)
   }
 
   const set = (k: keyof LeadFields) => (e: ChangeEvent<HTMLInputElement>) => setFields((f) => ({ ...f, [k]: e.target.value }))

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Lead, LeadEvent, User } from './types'
+import type { Profile, Lead, LeadEvent, User } from './types'
 import { collection, deleteDoc, doc, increment, onSnapshot, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { currentUser, signInWithGoogle, signOut as authSignOut, watchUser } from './auth'
 import { db, firebaseReady } from './firebase'
@@ -14,6 +14,7 @@ import { FREE_LEAD_LIMIT } from '../config'
 const LEADS = 'leadcard.leads'
 const EVENTS = 'leadcard.events'
 const ACTIVE = 'leadcard.activeEvent'
+const PROFILE = 'leadcard.profile'
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -75,6 +76,12 @@ interface Store {
   plan: Plan
   canAddLead: boolean
   freeLeft: number
+  /** How the user introduces themselves in follow-ups. null until set up. */
+  profile: Profile | null
+  saveProfile: (p: Profile) => void
+  /** The lead whose follow-up sheet is open (after ticking Call first). */
+  followUpId: string | null
+  openFollowUp: (id: string | null) => void
 }
 
 export interface Plan {
@@ -95,10 +102,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [plan, setPlan] = useState<Plan>({ pro: false })
   // Server-side lead counter (users/{uid}/meta/usage). null = not created yet.
   const [usage, setUsage] = useState<number | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(() => (demo ? load<Profile | null>(PROFILE, null) : null))
+  const [followUpId, setFollowUpId] = useState<string | null>(null)
 
   useEffect(() => save(ACTIVE, activeId), [activeId])
   useEffect(() => { if (demo) save(EVENTS, events) }, [demo, events])
   useEffect(() => { if (demo) save(LEADS, leads) }, [demo, leads])
+  useEffect(() => { if (demo && profile) save(PROFILE, profile) }, [demo, profile])
 
   // Firebase: follow the signed-in user and their data live.
   useEffect(() => {
@@ -118,6 +128,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const until = typeof p?.until === 'number' ? p.until : p?.until?.toMillis?.()
           setPlan({ pro: Boolean(p?.pro) && (!until || until > Date.now()), until })
         }, () => setPlan({ pro: false })))
+        unsubs.push(onSnapshot(doc(db, 'users', u.uid, 'meta', 'profile'), (d) =>
+          setProfile(d.exists() ? ({ name: '', business: '', pitch: '', country: '91', ...d.data() } as Profile) : null),
+        () => setProfile(null)))
         unsubs.push(onSnapshot(doc(db, 'users', u.uid, 'meta', 'usage'), (d) =>
           setUsage(d.exists() ? Number(d.data().count) || 0 : null), () => setUsage(null)))
         unsubs.push(onSnapshot(collection(db, 'users', u.uid, 'leads'), (snap) =>
@@ -156,6 +169,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       plan,
       canAddLead: plan.pro || used < FREE_LEAD_LIMIT,
       freeLeft,
+      profile,
+      saveProfile: (pr) => {
+        setProfile(pr)
+        if (remote) setDoc(doc(db!, 'users', user!.uid, 'meta', 'profile'), pr).catch(fail('save your intro'))
+      },
+      followUpId,
+      openFollowUp: setFollowUpId,
       user, ready, demo, signIn, signOut, events, activeEvent,
       setActiveEvent: setActiveId,
       saveEvent: (e) => {
@@ -189,7 +209,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         } else setLeads((all) => all.filter((l) => l.id !== id))
       },
     }
-  }, [user, ready, demo, signIn, signOut, events, activeId, leads, plan, usage])
+  }, [user, ready, demo, signIn, signOut, events, activeId, leads, plan, usage, profile, followUpId])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

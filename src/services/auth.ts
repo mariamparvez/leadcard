@@ -8,32 +8,39 @@ const TOKEN = 'leadcard.gtoken'
 // drive.file: LeadCard can only see the Sheets it creates, nothing else in Drive.
 const SCOPES = ['https://www.googleapis.com/auth/drive.file']
 
-function provider() {
+// calendar.events is asked for only when someone first books a Google Meet from a follow-up.
+export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events'
+// gmail.send: send-only. LeadCard can't read anyone's inbox.
+export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
+/** Asked for together, once, the first time someone sends a follow-up. */
+export const FOLLOW_UP_SCOPES = [CALENDAR_SCOPE, GMAIL_SCOPE]
+
+function provider(extra: string[] = []) {
   const p = new GoogleAuthProvider()
-  SCOPES.forEach((s) => p.addScope(s))
+  ;[...SCOPES, ...extra].forEach((s) => p.addScope(s))
   p.setCustomParameters({ prompt: 'select_account' })
   return p
 }
 
-function keepToken(accessToken?: string) {
+function keepToken(accessToken?: string, scopes: string[] = []) {
   if (!accessToken) return
   // Google access tokens last about an hour.
-  sessionStorage.setItem(TOKEN, JSON.stringify({ t: accessToken, exp: Date.now() + 55 * 60_000 }))
+  sessionStorage.setItem(TOKEN, JSON.stringify({ t: accessToken, exp: Date.now() + 55 * 60_000, s: scopes }))
 }
 
-/** Google OAuth access token for Sheets/Drive calls. Re-opens the Google popup if it expired. */
-export async function googleAccessToken(): Promise<string | null> {
+/** Google OAuth access token. Re-opens the Google popup if it expired or lacks a scope we now need. */
+export async function googleAccessToken(extra: string[] = []): Promise<string | null> {
   try {
     const raw = sessionStorage.getItem(TOKEN)
     if (raw) {
-      const { t, exp } = JSON.parse(raw) as { t: string; exp: number }
-      if (Date.now() < exp) return t
+      const { t, exp, s = [] } = JSON.parse(raw) as { t: string; exp: number; s?: string[] }
+      if (Date.now() < exp && extra.every((x) => s.includes(x))) return t
     }
   } catch { /* ignore */ }
   if (!auth) return null
-  const res = await signInWithPopup(auth, provider())
+  const res = await signInWithPopup(auth, provider(extra))
   const token = GoogleAuthProvider.credentialFromResult(res)?.accessToken
-  keepToken(token)
+  keepToken(token, extra)
   return token ?? null
 }
 

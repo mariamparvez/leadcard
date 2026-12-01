@@ -6,12 +6,15 @@ import { sendEventToSheet, SHEET_COLUMNS } from '../../services/sheets'
 import { useToast } from '../../components/ui'
 import { Link } from 'react-router-dom'
 import { FREE_LEAD_LIMIT, PRO_PRICE } from '../../config'
+import IntroForm from '../../components/IntroForm'
+import { introReady } from '../../services/followup'
 import type { LeadEvent } from '../../services/types'
 
 const blank = (): LeadEvent => ({ id: uid(), name: '', venue: '', date: new Date().toISOString().slice(0, 10), start: '11:00', end: '17:00' })
 
 export default function Settings() {
-  const { events, activeEvent, setActiveEvent, saveEvent, eventLeads, user, signOut, demo, plan, leads } = useStore()
+  const { events, activeEvent, setActiveEvent, saveEvent, eventLeads, user, signOut, demo, plan, leads, profile } = useStore()
+  const [editIntro, setEditIntro] = useState(false)
   const toast = useToast()
   const nav = useNavigate()
   const [sending, setSending] = useState(false)
@@ -44,6 +47,26 @@ export default function Settings() {
     <>
       <main className="app-main">
         <div className="page-head"><div><h2 className="page-title">Event & Sheets</h2><p className="page-sub">Set your event hours and send your cards to Google Sheets.</p></div></div>
+
+        <section className="panel intro-panel">
+          <h2>Your intro</h2>
+          <p style={{ color: 'var(--muted)', fontSize: 15, margin: '2px 0 12px' }}>
+            {introReady(profile)
+              ? 'Used in the WhatsApp and email follow-ups you send when you mark someone Call first.'
+              : 'Before your event: tell LeadCard who you are. When you mark someone Call first, a WhatsApp and email follow-up is written for you.'}
+          </p>
+          {introReady(profile) && !editIntro ? (
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ minWidth: 0 }}>
+                <b>{profile!.name}{profile!.business ? `, ${profile!.business}` : ''}</b>
+                <div style={{ fontSize: 14, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{profile!.pitch || 'Add a line about what you do'}</div>
+              </div>
+              <button className="btn btn-ghost" onClick={() => setEditIntro(true)}>Edit intro</button>
+            </div>
+          ) : (
+            <IntroForm onSaved={() => { setEditIntro(false); toast('Intro saved') }} />
+          )}
+        </section>
 
         {activeEvent && (
           <section className="panel">

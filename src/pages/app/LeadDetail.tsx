@@ -1,5 +1,5 @@
 import { useNavigate, useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Briefcase, Building2, Check, Globe, Mail, Phone, StickyNote } from 'lucide-react'
+import { ArrowLeft, Briefcase, Building2, Check, Globe, Mail, MessageCircle, Phone, StickyNote } from 'lucide-react'
 import { useStore } from '../../services/store'
 import { Avatar, useToast } from '../../components/ui'
 
@@ -7,7 +7,7 @@ export default function LeadDetail() {
   const { id } = useParams()
   const nav = useNavigate()
   const toast = useToast()
-  const { leads, updateLead, removeLead } = useStore()
+  const { leads, updateLead, removeLead, openFollowUp } = useStore()
   const lead = leads.find((l) => l.id === id)
 
   if (!lead) {
@@ -50,8 +50,17 @@ export default function LeadDetail() {
           </button>
         </div>
 
+        {(lead.phone || lead.email) && (
+          <button className="btn btn-ghost" style={{ width: '100%', justifyContent: 'center', marginBottom: 12 }} onClick={() => openFollowUp(lead.id)}>
+            <MessageCircle size={18} /> {lead.followedUpAt ? 'Follow up again' : 'Send a follow-up'}
+          </button>
+        )}
+
         <label className="prio-toggle" style={{ marginBottom: 14 }}>
-          <input type="checkbox" checked={lead.priority} onChange={(e) => updateLead(lead.id, { priority: e.target.checked })} />
+          <input type="checkbox" checked={lead.priority} onChange={(e) => {
+            updateLead(lead.id, { priority: e.target.checked })
+            if (e.target.checked && (lead.phone || lead.email)) openFollowUp(lead.id)
+          }} />
           <span><b>Call first</b><span>Highlighted in yellow and kept at the top of every list.</span></span>
         </label>
 
