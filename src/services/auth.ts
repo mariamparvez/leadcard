@@ -13,7 +13,7 @@ export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events'
 // gmail.send: send-only. LeadCard can't read anyone's inbox.
 export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
 /** Asked for together, once, the first time someone sends a follow-up. */
-export const FOLLOW_UP_SCOPES = [CALENDAR_SCOPE, GMAIL_SCOPE]
+export const FOLLOW_UP_SCOPES = [CALENDAR_SCOPE]
 
 function provider(extra: string[] = []) {
   const p = new GoogleAuthProvider()

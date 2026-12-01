@@ -158,7 +158,8 @@ export default function Landing() {
           <span>© {new Date().getFullYear()} LeadCard</span>
           <span style={{ display: 'flex', gap: 18 }}>
             <Link to="/signin">Sign in</Link>
-            <a href="#google">Privacy</a>
+            <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy</a>
+            <a href={`${import.meta.env.BASE_URL}terms.html`}>Terms</a>
           </span>
         </div>
       </footer>

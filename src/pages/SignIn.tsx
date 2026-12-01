@@ -53,7 +53,7 @@ export default function SignIn() {
             {busy ? 'Signing in…' : 'Continue with Google'}
           </button>
           {error && <p role="alert" style={{ color: 'var(--red-ink)', fontSize: 14 }}>{error}</p>}
-          <p className="fine">By continuing you agree to LeadCard’s Terms and Privacy Policy.</p>
+          <p className="fine">By continuing you agree to LeadCard’s <a href={`${import.meta.env.BASE_URL}terms.html`}>Terms</a> and <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy Policy</a>.</p>
         </div>
       </div>
       <div className="signin-art" aria-hidden="true">

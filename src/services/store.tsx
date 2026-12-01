@@ -102,13 +102,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [plan, setPlan] = useState<Plan>({ pro: false })
   // Server-side lead counter (users/{uid}/meta/usage). null = not created yet.
   const [usage, setUsage] = useState<number | null>(null)
-  const [profile, setProfile] = useState<Profile | null>(() => (demo ? load<Profile | null>(PROFILE, null) : null))
+  const [profile, setProfile] = useState<Profile | null>(() => load<Profile | null>(PROFILE, null))
   const [followUpId, setFollowUpId] = useState<string | null>(null)
 
   useEffect(() => save(ACTIVE, activeId), [activeId])
   useEffect(() => { if (demo) save(EVENTS, events) }, [demo, events])
   useEffect(() => { if (demo) save(LEADS, leads) }, [demo, leads])
-  useEffect(() => { if (demo && profile) save(PROFILE, profile) }, [demo, profile])
+  useEffect(() => { if (profile) save(PROFILE, profile) }, [profile])
 
   // Firebase: follow the signed-in user and their data live.
   useEffect(() => {
@@ -129,8 +129,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setPlan({ pro: Boolean(p?.pro) && (!until || until > Date.now()), until })
         }, () => setPlan({ pro: false })))
         unsubs.push(onSnapshot(doc(db, 'users', u.uid, 'meta', 'profile'), (d) =>
-          setProfile(d.exists() ? ({ name: '', business: '', pitch: '', country: '91', ...d.data() } as Profile) : null),
-        () => setProfile(null)))
+          { if (d.exists()) setProfile({ name: '', business: '', pitch: '', country: '91', ...d.data() } as Profile) },
+        () => { /* keep the copy saved on this device */ }))
         unsubs.push(onSnapshot(doc(db, 'users', u.uid, 'meta', 'usage'), (d) =>
           setUsage(d.exists() ? Number(d.data().count) || 0 : null), () => setUsage(null)))
         unsubs.push(onSnapshot(collection(db, 'users', u.uid, 'leads'), (snap) =>

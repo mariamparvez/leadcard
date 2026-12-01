@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Privacy Policy · LeadCard</title>
+<style>
+  body { margin: 0; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1A1A1A; background: #FAF8F5; }
+  main { max-width: 68ch; margin: 0 auto; padding: 40px 22px 80px; }
+  a { color: #D92D29; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+  header img { width: 36px; height: 36px; }
+  header a { color: inherit; text-decoration: none; font-weight: 700; font-size: 19px; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 34px 0 8px; }
+  .meta { color: #6B6560; margin: 0 0 24px; }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+<header><img src="icon.svg" alt=""><a href="./">LeadCard</a></header>
+<h1>Privacy Policy</h1>
+<p class="meta">Last updated 1 December 2026</p>
+<p>LeadCard (<a href="https://mariamparvez.github.io/leadcard/">mariamparvez.github.io/leadcard</a>) helps you turn the business cards you collect at events into leads. This policy explains what LeadCard collects, why, and what it does with your Google account data. LeadCard is run by Mariam Parvez, Chennai, India.</p>
+
+<h2>What LeadCard stores</h2>
+<ul>
+  <li><b>Your account:</b> your name, email address and profile photo from Google Sign-In.</li>
+  <li><b>Your events and leads:</b> event names, dates and venues, and for each lead the details on their card (name, company, role, phone, email, website), your notes, the card photos and the selfie you take.</li>
+  <li><b>Your follow-up details:</b> your name, business, a one-line description and your country code, used to write follow-up messages.</li>
+</ul>
+<p>This is stored in Google Firebase (Cloud Firestore, region asia-south1). Security rules make sure only you can read or change your own data.</p>
+
+<h2>How card reading works</h2>
+<p>When you scan a card, the card photo is sent to Google's Gemini model through Firebase AI Logic so the details can be read off it. The photo is used only to fill in that lead's details. It is not used to train models by LeadCard.</p>
+
+<h2>Google account data LeadCard uses</h2>
+<ul>
+  <li><b>Google Drive, files LeadCard creates only (drive.file):</b> to create and update the Google Sheet you send your leads to. LeadCard can't see any other file in your Drive.</li>
+  <li><b>Google Calendar events (calendar.events):</b> only when you book a Google Meet with a lead. LeadCard creates that one event, with a Meet link, in your own calendar and invites the lead's email address. It changes the event only if you move the meeting from LeadCard. LeadCard does not read, copy or store your other calendar events.</li>
+</ul>
+<p>LeadCard's use and transfer of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Google user data is used only to provide the features above, shown to you in the app. It is never sold, never used for advertising, never shared with anyone else, and never read by a person unless you ask for help with your own account or the law requires it.</p>
+
+<h2>WhatsApp and email follow-ups</h2>
+<p>When you follow up with a lead, LeadCard opens WhatsApp or Gmail on your device with the message already written. You send it yourself from your own account. LeadCard does not send messages for you and can't read your WhatsApp or Gmail.</p>
+
+<h2>Sharing</h2>
+<p>LeadCard doesn't sell or share your data. It is processed only by Google (Firebase, Gemini, Sheets, Calendar) to run the features above.</p>
+
+<h2>Keeping and deleting your data</h2>
+<p>Your data stays until you delete it. You can delete any lead or event in the app. To delete your whole account and everything in it, email <a href="mailto:designwithmariam@gmail.com">designwithmariam@gmail.com</a> and it will be deleted within 30 days. You can also remove LeadCard's access to your Google account at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+
+<h2>Security</h2>
+<p>All traffic uses HTTPS. Access to the database is limited to your signed-in, verified Google account, and requests are checked with Firebase App Check.</p>
+
+<h2>Contact</h2>
+<p>Questions about privacy: <a href="mailto:designwithmariam@gmail.com">designwithmariam@gmail.com</a>.</p>
+</main>
+</body>
+</html>

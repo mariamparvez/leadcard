@@ -1,11 +1,13 @@
 import { useState, type ChangeEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Camera, CreditCard, X } from 'lucide-react'
+import { ArrowLeft, Camera, CreditCard, Video, X } from 'lucide-react'
 import { uid, useStore } from '../../services/store'
 import { extractCard, readError } from '../../services/ai'
 import CameraSheet, { type Shot as Photo } from '../../components/CameraSheet'
 import type { LeadFields } from '../../services/types'
 import { useToast } from '../../components/ui'
+import SlotPicker, { defaultSlot } from '../../components/SlotPicker'
+import { bookMeet, meetWhen } from '../../services/calendar'
 
 type Step = 'selfie' | 'front' | 'back' | 'reading' | 'review'
 const ORDER: Step[] = ['selfie', 'front', 'back', 'review']
@@ -43,7 +45,7 @@ function Shot({ kind, value, onPick, label, hint, autoOpen, extra }: {
 export default function Capture() {
   const nav = useNavigate()
   const toast = useToast()
-  const { activeEvent, addLead, canAddLead, openFollowUp } = useStore()
+  const { activeEvent, addLead, canAddLead, openFollowUp, profile, user } = useStore()
   const [step, setStep] = useState<Step>('selfie')
   const [front, setFront] = useState<Photo>()
   const [back, setBack] = useState<Photo>()
@@ -52,6 +54,8 @@ export default function Capture() {
   const [fromAi, setFromAi] = useState(false)
   const [notes, setNotes] = useState('')
   const [priority, setPriority] = useState(false)
+  const [meetSlot, setMeetSlot] = useState(defaultSlot)
+  const [saving, setSaving] = useState(false)
 
   const [readMsg, setReadMsg] = useState('')
   if (!canAddLead) return <Navigate to="/app/upgrade" replace />
@@ -83,16 +87,33 @@ export default function Capture() {
     else setStep('back')
   }
 
-  const save = () => {
+  const save = async () => {
     if (!activeEvent) { toast('Set up your event first'); nav('/app/settings'); return }
+    if (saving) return
     const id = uid()
+    let meet: { meetAt?: number; meetLink?: string; meetId?: string } = {}
+    if (priority && meetSlot) {
+      setSaving(true)
+      try {
+        const me = profile?.name || user?.name || 'Me'
+        const m = await bookMeet({
+          title: `${me}${profile?.business ? ` (${profile.business})` : ''} <> ${fields.name || 'Follow-up'}`,
+          start: new Date(meetSlot), minutes: 30, attendee: fields.email,
+          details: `Follow-up from ${activeEvent.name}. Booked with LeadCard.`,
+        })
+        meet = { meetAt: m.at, meetLink: m.link, meetId: m.id }
+      } catch (e) {
+        toast(`Saved without a Meet: ${e instanceof Error ? e.message : 'Google Calendar didn’t answer'}`)
+      }
+      setSaving(false)
+    }
     addLead({
-      id, eventId: activeEvent.id, ...fields, notes, priority, called: false,
+      id, eventId: activeEvent.id, ...fields, notes, priority, called: false, ...meet,
       selfie: selfiePhoto?.lo, cardFront: front?.lo, cardBack: back?.lo, createdAt: Date.now(),
     })
-    toast(priority ? `${fields.name || 'Lead'} saved to Call first` : `${fields.name || 'Lead'} saved`)
+    toast(meet.meetLink ? `Saved. Google Meet booked for ${meetWhen(meet.meetAt!)}` : priority ? `${fields.name || 'Lead'} saved to Call first` : `${fields.name || 'Lead'} saved`)
     nav(priority ? '/app/priority' : '/app/leads')
-    // Call first: open the ready-written WhatsApp and email follow-up straight away.
+    // Call first: straight to the WhatsApp / email send screen. No forms.
     if (priority && (fields.phone || fields.email)) setTimeout(() => openFollowUp(id), 300)
   }
 
@@ -183,9 +204,18 @@ export default function Capture() {
               <div className="field"><label htmlFor="f-notes">Notes</label><textarea id="f-notes" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What did you talk about? Any follow-up?" /></div>
               <label className="prio-toggle">
                 <input type="checkbox" checked={priority} onChange={(e) => setPriority(e.target.checked)} />
-                <span><b>Call first</b><span>Highlights this lead in yellow and adds it to your Call first list.</span></span>
+                <span><b>Call first</b><span>Highlights this lead in yellow, books a Google Meet and gets a WhatsApp follow-up ready.</span></span>
               </label>
-              <button type="submit" className="btn btn-primary btn-lg" style={{ marginTop: 6 }}>Save lead</button>
+              {priority && (
+                <div className="fu-slot capture-meet">
+                  <div className="fu-slot-head"><Video size={18} /><b>Google Meet with {fields.name.split(' ')[0] || 'them'}</b></div>
+                  <SlotPicker value={meetSlot} onChange={setMeetSlot} />
+                  <p className="fu-note">{meetSlot
+                    ? fields.email ? `Goes into your Google Calendar. ${fields.email} gets the invite.` : 'Goes into your Google Calendar. The link goes in your WhatsApp message.'
+                    : 'No meeting. The message will ask them for a time.'}</p>
+                </div>
+              )}
+              <button type="submit" className="btn btn-primary btn-lg" style={{ marginTop: 6 }} disabled={saving}>{saving ? 'Booking the Meet…' : priority && meetSlot ? 'Save and book Meet' : 'Save lead'}</button>
             </form>
           </>
         )}
