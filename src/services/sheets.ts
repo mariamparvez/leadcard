@@ -2,16 +2,22 @@ import { googleAccessToken } from './auth'
 import { firebaseReady } from './firebase'
 import type { Lead, LeadEvent } from './types'
 
-export const SHEET_COLUMNS = ['Call first', 'Name', 'Company', 'Role', 'Phone', 'Email', 'Website', 'Notes', 'Called', 'Captured at'] as const
+export const SHEET_COLUMNS = ['Call first', 'Name', 'Company', 'Role', 'Phone', 'Email', 'Website', 'Notes', 'Called', 'Email sent', 'WhatsApp sent', 'Google Meet', 'Meet link', 'Captured at'] as const
 
 export function sortForSheet(leads: Lead[]): Lead[] {
   return [...leads].sort((a, b) => Number(b.priority) - Number(a.priority) || a.createdAt - b.createdAt)
 }
 
+const when = (t: number) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+
 export function toSheetRows(leads: Lead[]): string[][] {
   return sortForSheet(leads).map((l) => [
     l.priority ? 'Yes' : '', l.name, l.company, l.role, l.phone, l.email, l.website, l.notes,
-    l.called ? 'Yes' : '', new Date(l.createdAt).toLocaleString(),
+    l.called ? 'Yes' : '',
+    l.emailedAt ? `✓ ${when(l.emailedAt)}` : '',
+    l.whatsappedAt ? `✓ ${when(l.whatsappedAt)}` : '',
+    l.meetAt ? when(l.meetAt) : '', l.meetLink ?? '',
+    new Date(l.createdAt).toLocaleString(),
   ])
 }
 

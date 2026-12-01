@@ -50,6 +50,13 @@ export function LeadRow({ lead }: { lead: Lead }) {
         <b>{lead.name || 'Unnamed lead'}</b>
         <div className="sub">{[lead.role, lead.company].filter(Boolean).join(', ')}</div>
         <div className="time">{lead.called ? `Called · met ${time}` : `Met ${time}`}</div>
+        {(lead.emailedAt || lead.whatsappedAt || lead.meetAt) ? (
+          <div className="sent-tags">
+            {lead.emailedAt ? <span className="sent-tag">✓ Email</span> : null}
+            {lead.whatsappedAt ? <span className="sent-tag wa">✓ WhatsApp</span> : null}
+            {lead.meetAt ? <span className="sent-tag">Meet {new Date(lead.meetAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span> : null}
+          </div>
+        ) : null}
       </Link>
       {lead.phone && (
         <a href={`tel:${lead.phone.replace(/\s/g, '')}`} className={`call-btn ${lead.priority ? '' : 'quiet'}`} aria-label={`Call ${lead.name}`}>

@@ -54,12 +54,14 @@ service cloud.firestore {
       function validLead(d, id) {
         return d.keys().hasOnly(['id', 'eventId', 'name', 'company', 'role', 'phone', 'email', 'website',
                                  'notes', 'priority', 'called', 'selfie', 'cardFront', 'cardBack', 'createdAt', 'followedUpAt',
-                                 'meetAt', 'meetLink', 'meetId'])
+                                 'meetAt', 'meetLink', 'meetId', 'emailedAt', 'whatsappedAt'])
           && d.id == id && str(d.eventId, 64) && str(d.name, 120) && str(d.company, 160) && str(d.role, 120)
           && str(d.phone, 40) && str(d.email, 160) && str(d.website, 160) && str(d.notes, 2000)
           && d.priority is bool && d.called is bool && d.createdAt is int
           && (!('followedUpAt' in d) || d.followedUpAt is int)
           && (!('meetAt' in d) || d.meetAt is int)
+          && (!('emailedAt' in d) || d.emailedAt is int)
+          && (!('whatsappedAt' in d) || d.whatsappedAt is int)
           && (!('meetLink' in d) || (str(d.meetLink, 120) && d.meetLink.matches('^https://meet[.]google[.]com/[a-z0-9-]+$')))
           && (!('meetId' in d) || (str(d.meetId, 1024) && d.meetId.matches('^[A-Za-z0-9_-]+$')))
           && optImg(d, 'selfie') && optImg(d, 'cardFront') && optImg(d, 'cardBack');

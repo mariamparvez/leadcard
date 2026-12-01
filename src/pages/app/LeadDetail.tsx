@@ -1,5 +1,7 @@
-import { useNavigate, useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Briefcase, Building2, Check, Globe, Mail, MessageCircle, Phone, StickyNote } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
+import { ArrowLeft, Briefcase, Building2, Check, Globe, Mail, MessageCircle, Pencil, Phone, StickyNote } from 'lucide-react'
+import LeadEditForm from '../../components/LeadEditForm'
 import { useStore } from '../../services/store'
 import { Avatar, useToast } from '../../components/ui'
 
@@ -9,6 +11,8 @@ export default function LeadDetail() {
   const toast = useToast()
   const { leads, updateLead, removeLead, openFollowUp } = useStore()
   const lead = leads.find((l) => l.id === id)
+  const [params] = useSearchParams()
+  const [editing, setEditing] = useState(params.get('edit') === '1')
 
   if (!lead) {
     return (
@@ -32,7 +36,7 @@ export default function LeadDetail() {
     <>
       <header className="app-top">
         <button className="icon-btn" onClick={() => nav(-1)} aria-label="Back"><ArrowLeft size={22} /></button>
-        <span />
+        {!editing ? <button className="icon-btn" onClick={() => setEditing(true)} aria-label="Edit details"><Pencil size={20} /></button> : <span />}
       </header>
       <main className="app-main">
         <div className="detail-head">
@@ -50,6 +54,22 @@ export default function LeadDetail() {
           </button>
         </div>
 
+        <div className="fu-record" role="group" aria-label="Follow-up record">
+          <label>
+            <input type="checkbox" checked={!!lead.emailedAt} onChange={(e) => updateLead(lead.id, { emailedAt: e.target.checked ? Date.now() : 0 })} />
+            Email sent
+            <small>{lead.emailedAt ? stamp(lead.emailedAt) : 'Not yet'}</small>
+          </label>
+          <label>
+            <input type="checkbox" checked={!!lead.whatsappedAt} onChange={(e) => updateLead(lead.id, { whatsappedAt: e.target.checked ? Date.now() : 0 })} />
+            WhatsApp sent
+            <small>{lead.whatsappedAt ? stamp(lead.whatsappedAt) : 'Not yet'}</small>
+          </label>
+          {lead.meetAt ? (
+            <a className="fu-meet-row" href={lead.meetLink} target="_blank" rel="noreferrer">Google Meet · {stamp(lead.meetAt)}</a>
+          ) : null}
+        </div>
+
         {(lead.phone || lead.email) && (
           <button className="btn btn-ghost" style={{ width: '100%', justifyContent: 'center', marginBottom: 12 }} onClick={() => openFollowUp(lead.id)}>
             <MessageCircle size={18} /> {lead.followedUpAt ? 'Follow up again' : 'Send a follow-up'}
@@ -64,6 +84,9 @@ export default function LeadDetail() {
           <span><b>Call first</b><span>Highlighted in yellow and kept at the top of every list.</span></span>
         </label>
 
+        {editing ? (
+          <LeadEditForm lead={lead} onDone={(saved) => { setEditing(false); if (saved) toast('Card updated') }} />
+        ) : (
         <div className="info">
           {rows.map(({ icon: I, k, v, href }) => (
             <div className="info-row" key={k}>
@@ -75,6 +98,7 @@ export default function LeadDetail() {
             </div>
           ))}
         </div>
+        )}
 
         <div className="section-label">Photos</div>
         <div className="photos">
@@ -91,3 +115,5 @@ export default function LeadDetail() {
     </>
   )
 }
+
+const stamp = (t: number) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })

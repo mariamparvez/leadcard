@@ -47,3 +47,47 @@
 .intro-line { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--red); font-weight: 600; cursor: pointer; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .fu-toggle svg { transition: none; } }
+
+/* Meet calendar */
+.cal { display: grid; gap: 10px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; }
+.cal-head b { font-size: 15px; }
+.cal-nav { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); background: #fff; border-radius: 4px; cursor: pointer; color: inherit; }
+.cal-nav:disabled { opacity: .35; cursor: default; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-dow { font-size: 12px; color: var(--muted); padding: 2px 0; }
+.cal-day { aspect-ratio: 1; min-height: 34px; border: 0; background: transparent; border-radius: 4px; font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; cursor: pointer; color: inherit; }
+.cal-day:hover:not(:disabled) { background: #fff; }
+.cal-day.today { box-shadow: inset 0 0 0 1px var(--line); }
+.cal-day.on { background: var(--red); color: #fff; font-weight: 700; }
+.cal-day:disabled { color: var(--muted); opacity: .4; cursor: default; }
+.cal-times-label { font-size: 14px; font-weight: 600; margin-top: 2px; }
+.cal-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; max-height: 172px; overflow-y: auto; }
+.cal-time { border: 1px solid var(--line); background: #fff; border-radius: 4px; padding: 8px 4px; font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; color: inherit; }
+.cal-time.on { background: #1A1A1A; border-color: #1A1A1A; color: #fff; }
+.cal-none { justify-self: start; background: none; border: 0; padding: 4px 0; font: inherit; font-size: 14px; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.cal-none.on { color: inherit; font-weight: 600; text-decoration: none; }
+
+/* Follow-up record */
+.sent-tags { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.sent-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #EAF7EE; color: #16723A; }
+.sent-tag.wa { background: #E5F7EC; color: #128C4B; }
+.fu-record { display: grid; gap: 8px; margin: 0 0 14px; }
+.fu-record label { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.fu-record input { width: 20px; height: 20px; accent-color: #16723A; }
+.fu-record small { margin-left: auto; color: var(--muted); font-size: 13px; }
+.fu-stats { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.fu-stats span { font-size: 13px; padding: 4px 8px; border-radius: 4px; background: #fff; border: 1px solid var(--line); }
+.fu-meet-row { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; color: #1A73E8; text-decoration: none; font-size: 15px; }
+
+/* Duplicate card */
+.dup { border: 1px solid #F3B8B6; background: #FFF4F3; border-radius: 8px; padding: 14px; margin: 0 0 12px; display: grid; gap: 10px; }
+.dup > b { color: var(--red-ink); font-size: 16px; }
+.dup > p { margin: 0; font-size: 14px; line-height: 1.45; }
+.dup-card { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.dup-card .sub { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dup-actions .btn { flex: 1 1 auto; justify-content: center; }
+.dup-del { color: var(--red-ink); }
+.dup-inline { color: var(--red-ink); font-size: 14px; margin: 0 0 8px; }
+.lead-edit { margin: 0 0 16px; }

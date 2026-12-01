@@ -48,7 +48,10 @@ export default function FollowUpSheet() {
 
   if (!followUpId || !lead) return null
   const close = () => openFollowUp(null)
-  const sent = () => updateLead(lead.id, { followedUpAt: Date.now() })
+  const sent = (via: 'email' | 'whatsapp') => {
+    const now = Date.now()
+    updateLead(lead.id, via === 'email' ? { followedUpAt: now, emailedAt: now } : { followedUpAt: now, whatsappedAt: now })
+  }
 
   return (
     <div className="fu-backdrop" onClick={close}>
@@ -64,20 +67,20 @@ export default function FollowUpSheet() {
 
         <div className="fu-body">
           {lead.phone ? (
-            <a className="btn fu-wa fu-wa-big" href={whatsappLink(lead.phone, body, profile.country)} target="_blank" rel="noreferrer" onClick={sent}>
+            <a className="btn fu-wa fu-wa-big" href={whatsappLink(lead.phone, body, profile.country)} target="_blank" rel="noreferrer" onClick={() => sent('whatsapp')}>
               <MessageCircle size={21} /> WhatsApp {lead.name.split(' ')[0] || 'them'}
               <small>{lead.phone}</small>
             </a>
           ) : <p className="fu-missing">No phone number on this card, so no WhatsApp.</p>}
           {canShareSelfie && lead.phone && (
             <button type="button" className="btn btn-ghost fu-share" onClick={async () => {
-              try { await navigator.share({ files: [selfieFile!], text: body }); sent() } catch { /* cancelled */ }
+              try { await navigator.share({ files: [selfieFile!], text: body }); sent('whatsapp') } catch { /* cancelled */ }
             }}>
               <ImageIcon size={19} /> WhatsApp with your selfie
             </button>
           )}
           {lead.email && (
-            <a className="btn btn-primary fu-mail" href={gmailLink(lead.email, subject, body)} target="_blank" rel="noreferrer" onClick={sent}>
+            <a className="btn btn-primary fu-mail" href={gmailLink(lead.email, subject, body)} target="_blank" rel="noreferrer" onClick={() => sent('email')}>
               <Mail size={19} /> Email {lead.email}
             </a>
           )}

@@ -35,6 +35,13 @@ export function Priority() {
           <div>
             <h2 className="page-title">Call first</h2>
             {hot.length > 0 && <p className="page-sub">{toCall ? `${toCall} still to call` : 'Everyone here has been called.'}</p>}
+            {hot.length > 0 && (
+              <div className="fu-stats" aria-label="Follow-ups sent">
+                <span>✓ Email {hot.filter((l) => l.emailedAt).length} of {hot.length}</span>
+                <span>✓ WhatsApp {hot.filter((l) => l.whatsappedAt).length} of {hot.length}</span>
+                <span>Meet {hot.filter((l) => l.meetAt).length} of {hot.length}</span>
+              </div>
+            )}
           </div>
         </div>
         {hot.length ? (

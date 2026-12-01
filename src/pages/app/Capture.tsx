@@ -8,6 +8,9 @@ import type { LeadFields } from '../../services/types'
 import { useToast } from '../../components/ui'
 import SlotPicker, { defaultSlot } from '../../components/SlotPicker'
 import { bookMeet, meetWhen } from '../../services/calendar'
+import { findDuplicate, matchedText } from '../../services/duplicates'
+import LeadEditForm from '../../components/LeadEditForm'
+import { Avatar } from '../../components/ui'
 
 type Step = 'selfie' | 'front' | 'back' | 'reading' | 'review'
 const ORDER: Step[] = ['selfie', 'front', 'back', 'review']
@@ -45,7 +48,8 @@ function Shot({ kind, value, onPick, label, hint, autoOpen, extra }: {
 export default function Capture() {
   const nav = useNavigate()
   const toast = useToast()
-  const { activeEvent, addLead, canAddLead, openFollowUp, profile, user } = useStore()
+  const { activeEvent, addLead, canAddLead, openFollowUp, profile, user, leads, events, removeLead } = useStore()
+  const [dupEdit, setDupEdit] = useState(false)
   const [step, setStep] = useState<Step>('selfie')
   const [front, setFront] = useState<Photo>()
   const [back, setBack] = useState<Photo>()
@@ -87,9 +91,11 @@ export default function Capture() {
     else setStep('back')
   }
 
+  const dup = findDuplicate(leads, fields)
   const save = async () => {
     if (!activeEvent) { toast('Set up your event first'); nav('/app/settings'); return }
     if (saving) return
+    if (dup) { document.getElementById('dup-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
     const id = uid()
     let meet: { meetAt?: number; meetLink?: string; meetId?: string } = {}
     if (priority && meetSlot) {
@@ -215,7 +221,36 @@ export default function Capture() {
                     : 'No meeting. The message will ask them for a time.'}</p>
                 </div>
               )}
-              <button type="submit" className="btn btn-primary btn-lg" style={{ marginTop: 6 }} disabled={saving}>{saving ? 'Booking the Meet…' : priority && meetSlot ? 'Save and book Meet' : 'Save lead'}</button>
+              {dup && (
+                <div className="dup" id="dup-panel" role="alert">
+                  <b>{dup.samePerson ? 'This card is already saved' : 'This card’s details are already saved'}</b>
+                  <p>{dup.samePerson
+                    ? `${dup.lead.name || 'This person'} is already in LeadCard. You can’t add the same card twice.`
+                    : `The person looks different, but this ${matchedText(dup.on)} ${dup.on.length === 2 ? 'are' : 'is'} already on ${dup.lead.name || 'another'}’s card. You can’t add it again.`}</p>
+                  <div className="dup-card">
+                    <Avatar lead={dup.lead} />
+                    <div style={{ minWidth: 0 }}>
+                      <b>{dup.lead.name || 'Unnamed lead'}</b>
+                      <div className="sub">{[dup.lead.role, dup.lead.company].filter(Boolean).join(', ')}</div>
+                      <div className="sub">{[dup.on.includes('phone') && dup.lead.phone, dup.on.includes('email') && dup.lead.email].filter(Boolean).join(' · ')}</div>
+                      <div className="sub">Saved at {events.find((e) => e.id === dup.lead.eventId)?.name || 'another event'}, {new Date(dup.lead.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>
+                    </div>
+                  </div>
+                  {dupEdit ? (
+                    <LeadEditForm lead={dup.lead} idPrefix="dup" onDone={(saved) => { setDupEdit(false); if (saved) toast('Saved card updated') }} />
+                  ) : (
+                    <div className="dup-actions">
+                      <button type="button" className="btn btn-ghost" onClick={() => setDupEdit(true)}>Review and edit saved card</button>
+                      <button type="button" className="btn btn-ghost dup-del" onClick={() => {
+                        if (window.confirm(`Delete ${dup.lead.name || 'the saved card'}? Its photos, notes and follow-up record go too. This can’t be undone.`)) {
+                          removeLead(dup.lead.id); toast('Saved card deleted. You can save this one now.')
+                        }
+                      }}>Delete saved card</button>
+                    </div>
+                  )}
+                </div>
+              )}
+              <button type="submit" className="btn btn-primary btn-lg" style={{ marginTop: 6 }} disabled={saving || !!dup}>{saving ? 'Booking the Meet…' : priority && meetSlot ? 'Save and book Meet' : 'Save lead'}</button>
             </form>
           </>
         )}

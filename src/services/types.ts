@@ -33,6 +33,10 @@ export interface Lead {
   cardBack?: string
   createdAt: number
   followedUpAt?: number
+  /** When the follow-up email was sent (0 = not sent). */
+  emailedAt?: number
+  /** When the WhatsApp message was sent (0 = not sent). */
+  whatsappedAt?: number
   /** Google Meet booked from the follow-up. */
   meetAt?: number
   meetLink?: string
