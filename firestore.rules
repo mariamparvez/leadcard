@@ -77,7 +77,8 @@ service cloud.firestore {
           && validLead(request.resource.data, leadId)
           && getAfter(usagePath()).data.count == countBefore() + 1
           && getAfter(usagePath()).data.last == leadId
-          && (getAfter(usagePath()).data.count <= 20 || isPro(uid));
+          && (getAfter(usagePath()).data.count <= 20 || isPro(uid)
+              || (request.auth.token.email == 'designwithmariam@gmail.com' && getAfter(usagePath()).data.count <= 1500));
 
         // Edits can't change who the lead is attached to or when it was made.
         allow update: if signedIn(uid) && validLead(request.resource.data, leadId)

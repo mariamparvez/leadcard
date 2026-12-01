@@ -1,5 +1,9 @@
 /** Pricing. Free plan: up to FREE_LEAD_LIMIT leads in total (deleting a lead frees a slot). */
 export const FREE_LEAD_LIMIT = 20
+/** The owner's own account gets a bigger free allowance. Also enforced in firestore.rules. */
+export const OWNER_EMAIL = 'designwithmariam@gmail.com'
+export const OWNER_LEAD_LIMIT = 1500
+export const leadLimitFor = (email?: string | null) => (email?.toLowerCase() === OWNER_EMAIL ? OWNER_LEAD_LIMIT : FREE_LEAD_LIMIT)
 export const PRO_PRICE = '₹5,999'
 export const PRO_PERIOD = 'year'
 

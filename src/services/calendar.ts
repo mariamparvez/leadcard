@@ -45,12 +45,15 @@ export async function bookMeet(r: MeetRequest): Promise<Meet> {
     body: JSON.stringify(body),
   })
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) sessionStorage.removeItem('leadcard.gtoken')
-    throw new Error(`Google Calendar said ${res.status}`)
+    if (res.status === 401 || res.status === 403) {
+      sessionStorage.removeItem('leadcard.gtoken')
+      throw new Error('Google needs you to allow Calendar again. Tap Book Meet once more.')
+    }
+    throw new Error('Google Calendar didn’t answer. Try again in a minute.')
   }
   const ev = await res.json() as { id: string; hangoutLink?: string; conferenceData?: { entryPoints?: { uri: string; entryPointType: string }[] } }
   const link = ev.hangoutLink || ev.conferenceData?.entryPoints?.find((e) => e.entryPointType === 'video')?.uri || ''
-  if (!link.startsWith('https://meet.google.com/')) throw new Error('Google Calendar did not return a Meet link')
+  if (!link.startsWith('https://meet.google.com/')) throw new Error('Google Calendar didn’t create a Meet link. Try again.')
   return { at: r.start.getTime(), link, id: ev.id }
 }
 

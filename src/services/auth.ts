@@ -10,8 +10,6 @@ const SCOPES = ['https://www.googleapis.com/auth/drive.file']
 
 // calendar.events is asked for only when someone first books a Google Meet from a follow-up.
 export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events.owned'
-// gmail.send: send-only. LeadCard can't read anyone's inbox.
-export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
 /** Asked for together, once, the first time someone sends a follow-up. */
 export const FOLLOW_UP_SCOPES = [CALENDAR_SCOPE]
 

@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
 import { Check, ArrowLeft } from 'lucide-react'
 import { useStore } from '../../services/store'
-import { FREE_LEAD_LIMIT, PRO_PERIOD, PRO_PRICE, RAZORPAY_LINK } from '../../config'
+import { PRO_PERIOD, PRO_PRICE, RAZORPAY_LINK } from '../../config'
 import './upgrade.css'
 
 export default function Upgrade() {
-  const { plan, leads, user } = useStore()
-  const used = Math.min(leads.length, FREE_LEAD_LIMIT)
+  const { plan, leads, user, leadLimit } = useStore()
+  const used = Math.min(leads.length, leadLimit)
 
   if (plan.pro) {
     return (
@@ -27,13 +27,13 @@ export default function Upgrade() {
     <main className="app-main">
       <Link to="/app" className="pay-back"><ArrowLeft size={18} /> Back</Link>
       <section className="pay-card">
-        <div className="pay-meter" aria-label={`${used} of ${FREE_LEAD_LIMIT} free leads used`}>
-          <div className="pay-meter-bar"><i style={{ width: `${(used / FREE_LEAD_LIMIT) * 100}%` }} /></div>
-          <span>{used} of {FREE_LEAD_LIMIT} free leads used</span>
+        <div className="pay-meter" aria-label={`${used} of ${leadLimit} free leads used`}>
+          <div className="pay-meter-bar"><i style={{ width: `${(used / leadLimit) * 100}%` }} /></div>
+          <span>{used} of {leadLimit} free leads used</span>
         </div>
 
         <h2 className="pay-title">
-          {used >= FREE_LEAD_LIMIT ? 'You’ve used your 20 free leads' : 'Go unlimited with LeadCard Pro'}
+          {used >= leadLimit ? `You’ve used your ${leadLimit} free leads` : 'Go unlimited with LeadCard Pro'}
         </h2>
         <p className="pay-sub">Keep scanning at every event this year. Your leads so far stay exactly where they are.</p>
 

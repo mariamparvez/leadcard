@@ -51,8 +51,5 @@ export function waNumber(phone: string, country = '91') {
 export const whatsappLink = (phone: string, text: string, country?: string) =>
   `https://wa.me/${waNumber(phone, country)}?text=${encodeURIComponent(text)}`
 
-export const emailLink = (to: string, subject: string, body: string) =>
-  `mailto:${to.replace(/[^\w.+@-]/g, '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-
 export const gmailLink = (to: string, subject: string, body: string) =>
   `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`

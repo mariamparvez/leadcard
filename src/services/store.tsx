@@ -3,7 +3,7 @@ import type { Profile, Lead, LeadEvent, User } from './types'
 import { collection, deleteDoc, doc, increment, onSnapshot, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { currentUser, signInWithGoogle, signOut as authSignOut, watchUser } from './auth'
 import { db, firebaseReady } from './firebase'
-import { FREE_LEAD_LIMIT } from '../config'
+import { leadLimitFor } from '../config'
 
 /**
  * App state.
@@ -76,6 +76,7 @@ interface Store {
   plan: Plan
   canAddLead: boolean
   freeLeft: number
+  leadLimit: number
   /** How the user introduces themselves in follow-ups. null until set up. */
   profile: Profile | null
   saveProfile: (p: Profile) => void
@@ -162,12 +163,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const ref = (kind: 'events' | 'leads', id: string) => doc(db!, 'users', user!.uid, kind, id)
     const remote = !demo && db && user
     const used = remote && usage !== null ? usage : leads.length
-    const freeLeft = Math.max(0, FREE_LEAD_LIMIT - used)
+    const limit = leadLimitFor(user?.email)
+    const freeLeft = Math.max(0, limit - used)
     const usageRef = () => doc(db!, 'users', user!.uid, 'meta', 'usage')
     const fail = (what: string) => (err: unknown) => console.error(`LeadCard: couldn't ${what}`, err)
     return {
       plan,
-      canAddLead: plan.pro || used < FREE_LEAD_LIMIT,
+      canAddLead: plan.pro || used < limit,
+      leadLimit: limit,
       freeLeft,
       profile,
       saveProfile: (pr) => {
@@ -220,24 +223,6 @@ export function useStore() {
   return s
 }
 
-/** Shrinks a photo before storing it (keeps uploads fast on event Wi-Fi). */
-export function compressImage(file: File, max = 760, quality = 0.7): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    const url = URL.createObjectURL(file)
-    img.onload = () => {
-      const scale = Math.min(1, max / Math.max(img.width, img.height))
-      const c = document.createElement('canvas')
-      c.width = Math.round(img.width * scale)
-      c.height = Math.round(img.height * scale)
-      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-      URL.revokeObjectURL(url)
-      resolve(c.toDataURL('image/jpeg', quality))
-    }
-    img.onerror = reject
-    img.src = url
-  })
-}
 
 export function fmtTime(hhmm: string) {
   const [h, m] = hhmm.split(':').map(Number)

@@ -24,8 +24,11 @@ async function call(token: string, url: string, method: string, body?: unknown) 
     body: body ? JSON.stringify(body) : undefined,
   })
   if (!res.ok) {
-    const msg = (await res.json().catch(() => null))?.error?.message
-    throw new Error(msg ?? `Google Sheets returned ${res.status}`)
+    if (res.status === 401 || res.status === 403) {
+      sessionStorage.removeItem('leadcard.gtoken')
+      throw new Error('Google needs you to sign in again. Tap Send once more.')
+    }
+    throw new Error('Google Sheets didn’t answer. Try again in a minute.')
   }
   return res.json()
 }

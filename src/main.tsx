@@ -1,3 +1,5 @@
+// Never run inside someone else's frame (stops click-jacking; GitHub Pages can't send that header).
+if (window.top !== window.self) { try { window.top!.location.href = window.location.href } catch { document.documentElement.innerHTML = '' } }
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Route, Routes } from 'react-router-dom'
