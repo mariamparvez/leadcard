@@ -14,7 +14,7 @@
         }
         .right .panel {
           inset: auto 12px calc(84px + var(--leadcard-chat-nav, 0px) + env(safe-area-inset-bottom)) auto;
-          width: min(380px, calc(100vw - 24px));
+          width: min(380px, calc(100% - 24px));
           height: min(620px, calc(100dvh - 96px - var(--leadcard-chat-nav, 0px) - env(safe-area-inset-bottom)));
           border-radius: 16px;
         }
