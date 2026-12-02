@@ -4,11 +4,12 @@ import { ArrowLeft, Camera, CreditCard, Video, X } from 'lucide-react'
 import { uid, useStore } from '../../services/store'
 import { extractCard, readError } from '../../services/ai'
 import CameraSheet, { type Shot as Photo } from '../../components/CameraSheet'
-import type { LeadFields } from '../../services/types'
+import type { Lead, LeadFields } from '../../services/types'
 import { useToast } from '../../components/ui'
 import SlotPicker, { defaultSlot } from '../../components/SlotPicker'
 import { bookMeet, meetWhen } from '../../services/calendar'
 import { findDuplicate, matchedText } from '../../services/duplicates'
+import { buildFollowUp } from '../../services/followup'
 import LeadEditForm from '../../components/LeadEditForm'
 import { Avatar } from '../../components/ui'
 
@@ -97,17 +98,23 @@ export default function Capture() {
     if (saving) return
     if (dup) { document.getElementById('dup-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
     const id = uid()
-    let meet: { meetAt?: number; meetLink?: string; meetId?: string } = {}
+    let meet: { meetAt?: number; meetLink?: string; meetId?: string; emailedAt?: number; followedUpAt?: number } = {}
     if (priority && meetSlot) {
       setSaving(true)
       try {
         const me = profile?.name || user?.name || 'Me'
+        const start = new Date(meetSlot)
+        const msg = buildFollowUp(
+          { name: me, business: profile?.business ?? '', pitch: profile?.pitch ?? '', country: profile?.country ?? '91' },
+          { ...fields, notes, priority, called: false, id, eventId: activeEvent.id, createdAt: Date.now() } as Lead,
+          activeEvent, { invite: { at: start.getTime() } })
         const m = await bookMeet({
-          title: `${me}${profile?.business ? ` (${profile.business})` : ''} <> ${fields.name || 'Follow-up'}`,
-          start: new Date(meetSlot), minutes: 30, attendee: fields.email,
-          details: `Follow-up from ${activeEvent.name}. Booked with LeadCard.`,
+          title: `${me}${profile?.business ? ` (${profile.business})` : ''} & ${fields.name || 'you'}: follow-up from ${activeEvent.name}`,
+          start, minutes: 30, attendee: fields.email, details: msg.body,
         })
         meet = { meetAt: m.at, meetLink: m.link, meetId: m.id }
+        // Google emails the invite (with the message and Meet link) to the lead, so the email is sent.
+        if (/@/.test(fields.email)) Object.assign(meet, { emailedAt: Date.now(), followedUpAt: Date.now() })
       } catch (e) {
         toast(`Saved without a Meet: ${e instanceof Error ? e.message : 'Google Calendar didn’t answer'}`)
       }
@@ -117,7 +124,7 @@ export default function Capture() {
       id, eventId: activeEvent.id, ...fields, notes, priority, called: false, ...meet,
       selfie: selfiePhoto?.lo, cardFront: front?.lo, cardBack: back?.lo, createdAt: Date.now(),
     })
-    toast(meet.meetLink ? `Saved. Google Meet booked for ${meetWhen(meet.meetAt!)}` : priority ? `${fields.name || 'Lead'} saved to Call first` : `${fields.name || 'Lead'} saved`)
+    toast(meet.meetLink ? (meet.emailedAt ? `Saved. Meet booked for ${meetWhen(meet.meetAt!)} and ${fields.name.split(' ')[0] || 'they'} got your email with the link` : `Saved. Google Meet booked for ${meetWhen(meet.meetAt!)}`) : priority ? `${fields.name || 'Lead'} saved to Call first` : `${fields.name || 'Lead'} saved`)
     nav(priority ? '/app/priority' : '/app/leads')
     // Call first: straight to the WhatsApp / email send screen. No forms.
     if (priority && (fields.phone || fields.email)) setTimeout(() => openFollowUp(id), 300)

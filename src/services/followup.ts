@@ -17,7 +17,7 @@ function when(event: LeadEvent | undefined) {
 export interface FollowUp { subject: string; body: string }
 
 /** One message, used for both WhatsApp and email. The user can edit it before sending. */
-export function buildFollowUp(profile: Profile, lead: Lead, event?: LeadEvent): FollowUp {
+export function buildFollowUp(profile: Profile, lead: Lead, event?: LeadEvent, opts: { invite?: { at: number } } = {}): FollowUp {
   const me = profile.name.trim()
   const biz = profile.business.trim()
   const where = event?.name ? `at ${event.name} ${when(event)}` : when(event)
@@ -27,7 +27,9 @@ export function buildFollowUp(profile: Profile, lead: Lead, event?: LeadEvent): 
     `I'm ${me}${biz ? ` from ${biz}` : ''}. We met ${where}${lead.company ? `. It was great hearing about ${lead.company}` : ''}.`,
   ]
   if (profile.pitch.trim()) lines.push(profile.pitch.trim())
-  lines.push('', lead.meetLink && lead.meetAt
+  lines.push('', opts.invite
+    ? `I'd love to continue the conversation, so I've set up a quick Google Meet for ${meetWhen(opts.invite.at)}. The joining link is in this invite. If that time doesn't suit you, just reply with one that does.`
+    : lead.meetLink && lead.meetAt
     ? `I'd love to continue the conversation, so I've set up a quick Google Meet for ${meetWhen(lead.meetAt)}:\n${lead.meetLink}\nIf that time doesn't suit you, just reply with one that does.`
     : `I'd love to continue the conversation. What time works for you to connect this week?`)
   lines.push('', `Thanks,`, me)
@@ -51,5 +53,15 @@ export function waNumber(phone: string, country = '91') {
 export const whatsappLink = (phone: string, text: string, country?: string) =>
   `https://wa.me/${waNumber(phone, country)}?text=${encodeURIComponent(text)}`
 
-export const gmailLink = (to: string, subject: string, body: string) =>
-  `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+/**
+ * Opens a ready-to-send email with the subject and message filled in.
+ * Phones: a mailto link, which the Gmail app fills in properly (it ignores Gmail web links).
+ * Computers: Gmail in the browser.
+ */
+export function gmailLink(to: string, subject: string, body: string) {
+  const addr = to.replace(/[^\w.+@-]/g, '')
+  const phone = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  return phone
+    ? `mailto:${addr}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    : `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(addr)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}

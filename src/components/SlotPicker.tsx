@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -14,24 +14,34 @@ export function defaultSlot() {
   return toLocal(d)
 }
 
+const LAST_SLOT_H = 19.5 // 7:30 pm
+const label = (h: number, m: number) => `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'am' : 'pm'}`
+
 /** 9:00 am to 7:30 pm, every 30 minutes. Times already gone today are left out. */
 function slotsFor(day: Date) {
   const now = Date.now() + 15 * 60_000
   const out: { label: string; value: string }[] = []
+  const base = `${dayKey(day)}T`
   for (let h = 9; h < 20; h++) {
     for (const m of [0, 30]) {
-      const d = new Date(day); d.setHours(h, m, 0, 0)
-      if (d.getTime() < now) continue
-      out.push({ label: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase(), value: toLocal(d) })
+      const t = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).getTime()
+      if (t < now) continue
+      out.push({ label: label(h, m), value: `${base}${pad(h)}:${pad(m)}` })
     }
   }
   return out
 }
 
+/** Cheap check used for every day in the grid: is any slot left on this day? */
+function hasSlots(day: Date) {
+  const last = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(LAST_SLOT_H), 30).getTime()
+  return last >= Date.now() + 15 * 60_000
+}
+
 const WEEK = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 
 /** A month calendar, then the time slots for the picked day. Empty value = no meeting. */
-export default function SlotPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function SlotPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const picked = value ? new Date(value) : null
   const [month, setMonth] = useState(() => {
@@ -48,7 +58,9 @@ export default function SlotPicker({ value, onChange }: { value: string; onChang
     return [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))]
   }, [month])
 
-  const slots = slotsFor(day)
+  const slots = useMemo(() => slotsFor(day), [day])
+  const monthTitle = useMemo(() => month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), [month])
+  const dayTitle = useMemo(() => day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), [day])
   const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1)
   const maxMonth = new Date(today.getFullYear(), today.getMonth() + 6, 1)
 
@@ -66,7 +78,7 @@ export default function SlotPicker({ value, onChange }: { value: string; onChang
       <div className="cal-head">
         <button type="button" className="cal-nav" aria-label="Previous month" disabled={month <= thisMonth}
           onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft size={18} /></button>
-        <b>{month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b>
+        <b>{monthTitle}</b>
         <button type="button" className="cal-nav" aria-label="Next month" disabled={month >= maxMonth}
           onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight size={18} /></button>
       </div>
@@ -75,14 +87,14 @@ export default function SlotPicker({ value, onChange }: { value: string; onChang
         {cells.map((d, i) => d ? (
           <button type="button" key={i} role="gridcell"
             className={`cal-day${dayKey(d) === dayKey(day) ? ' on' : ''}${dayKey(d) === dayKey(today) ? ' today' : ''}`}
-            disabled={d < today || slotsFor(d).length === 0}
+            disabled={d < today || !hasSlots(d)}
             aria-pressed={dayKey(d) === dayKey(day)}
-            aria-label={d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+            aria-label={`${d.getDate()} ${monthTitle}`}
             onClick={() => pickDay(d)}>{d.getDate()}</button>
         ) : <span key={i} />)}
       </div>
 
-      <div className="cal-times-label">{day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+      <div className="cal-times-label">{dayTitle}</div>
       {slots.length ? (
         <div className="cal-times" role="group" aria-label="Pick a time">
           {slots.map((s) => (
@@ -97,3 +109,6 @@ export default function SlotPicker({ value, onChange }: { value: string; onChang
     </div>
   )
 }
+
+/** Only re-draws when the picked time changes, not on every keystroke in the form around it. */
+export default memo(SlotPicker)

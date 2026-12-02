@@ -98,14 +98,16 @@ export default function FollowUpSheet() {
                 <button type="button" className="btn btn-dark" style={{ marginTop: 10, width: '100%', justifyContent: 'center' }} disabled={!slot || busy !== ''} onClick={async () => {
                   setBusy('meet')
                   try {
+                    const start = new Date(slot)
+                    const inv = buildFollowUp(profile, lead, event, { invite: { at: start.getTime() } })
                     const m = await bookMeet({
-                      title: `${profile.name}${profile.business ? ` (${profile.business})` : ''} <> ${lead.name || 'Follow-up'}`,
-                      start: new Date(slot), minutes: 30, attendee: lead.email, replaceId: lead.meetId,
-                      details: `Follow-up from ${event?.name || 'our meeting'}. Booked with LeadCard.`,
+                      title: `${profile.name}${profile.business ? ` (${profile.business})` : ''} & ${lead.name || 'you'}: follow-up${event?.name ? ` from ${event.name}` : ''}`,
+                      start, minutes: 30, attendee: lead.email, replaceId: lead.meetId, details: inv.body,
                     })
-                    updateLead(lead.id, { meetAt: m.at, meetLink: m.link, meetId: m.id })
+                    const now = Date.now()
+                    updateLead(lead.id, { meetAt: m.at, meetLink: m.link, meetId: m.id, ...(/@/.test(lead.email) ? { emailedAt: now, followedUpAt: now } : {}) })
                     setShowMeet(false)
-                    toast(lead.email ? 'Meet booked. Google sent them the invite.' : 'Meet booked in your calendar')
+                    toast(lead.email ? `Meet booked. ${lead.name.split(' ')[0] || 'They'} got your email with the Meet link.` : 'Meet booked in your calendar')
                   } catch (e) { toast(e instanceof Error ? e.message : 'Could not book the Meet') }
                   setBusy('')
                 }}>{busy === 'meet' ? 'Booking…' : lead.meetLink ? 'Move the Meet' : 'Book the Meet'}</button>
