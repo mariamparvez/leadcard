@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://apis.google.com https://recaptcha.google.com; connect-src 'self' https://*.googleapis.com https://www.google.com https://recaptcha.google.com https://*.firebaseapp.com; frame-src https://leadcard-90187.firebaseapp.com https://accounts.google.com https://www.google.com https://recaptcha.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://www.gstatic.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://apis.google.com https://recaptcha.google.com https://mariamparvez.github.io/Faheen/widget.js; connect-src 'self' https://*.googleapis.com https://www.google.com https://recaptcha.google.com https://*.firebaseapp.com; frame-src https://leadcard-90187.firebaseapp.com https://accounts.google.com https://www.google.com https://recaptcha.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://www.gstatic.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="theme-color" content="#FC413D" />
     <link rel="manifest" href="manifest.webmanifest" />
@@ -19,5 +19,12 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Faheen preview has no credentials. Live AI replies require a hosted backend. -->
+    <script
+      src="https://mariamparvez.github.io/Faheen/widget.js"
+      data-config="eyJuYW1lIjoiRmFoZWVuIiwiYnVzaW5lc3MiOiJMZWFkIENhcmQiLCJjb2xvciI6IiNmYzQxM2QiLCJncmVldGluZyI6IkhpISBGYWhlZW4gaXMgaW4gcHJldmlldy4gRm9yIHF1ZXN0aW9ucyBhYm91dCBMZWFkIENhcmQsIGVtYWlsIGRlc2lnbndpdGhtYXJpYW1AZ21haWwuY29tLiIsInZvaWNlIjpmYWxzZSwiYWN0aW9ucyI6ZmFsc2UsInBvc2l0aW9uIjoicmlnaHQiLCJsYXVuY2hlciI6ImZhaGVlbiIsInN1Z2dlc3Rpb25zIjpbXX0"
+      async
+    ></script>
+    <script src="%BASE_URL%faheen-layout.js" defer></script>
   </body>
 </html>

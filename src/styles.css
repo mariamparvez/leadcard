@@ -250,6 +250,7 @@ p { margin: 0; }
 .tab.active { color: var(--red-ink); }
 .tab-badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 4px; background: var(--hl); color: var(--ink); font-size: 11px; line-height: 18px; text-align: center; }
 .tab-scan { align-self: center; justify-self: center; width: 58px; height: 58px; margin-top: -26px; border-radius: 4px; background: var(--red); color: #fff; display: grid; place-items: center; box-shadow: 0 10px 22px -8px rgba(252,65,61,.7); }
+body:has(.tabbar) { --leadcard-chat-nav: 72px; }
 .side { display: none; }
 
 @media (min-width: 960px) {
