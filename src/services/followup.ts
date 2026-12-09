@@ -62,6 +62,7 @@ export function gmailLink(to: string, subject: string, body: string) {
   const addr = to.replace(/[^\w.+@-]/g, '')
   const phone = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
   return phone
-    ? `mailto:${addr}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    // Mail apps need CRLF line breaks, or paragraphs run together.
+    ? `mailto:${addr}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\r?\n/g, '\r\n'))}`
     : `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(addr)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }

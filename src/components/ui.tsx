@@ -41,15 +41,22 @@ export function Avatar({ lead, size }: { lead: Pick<Lead, 'name' | 'selfie'>; si
   )
 }
 
-export function LeadRow({ lead }: { lead: Lead }) {
+export function LeadRow({ lead, selected, onToggle, sub }: { lead: Lead; selected?: boolean; onToggle?: (id: string) => void; sub?: string }) {
   const time = new Date(lead.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const picking = Boolean(onToggle)
+  const wrap = (children: ReactNode) => picking
+    ? <button type="button" className="grow lead-pick" aria-pressed={selected} onClick={() => onToggle!(lead.id)}>{children}</button>
+    : <Link to={`/app/leads/${lead.id}`} className="grow" style={{ textDecoration: 'none' }}>{children}</Link>
   return (
-    <div className={`lead ${lead.priority ? 'hot' : ''} ${lead.called ? 'called' : ''}`}>
+    <div className={`lead ${lead.priority ? 'hot' : ''} ${lead.called ? 'called' : ''} ${selected ? 'picked' : ''}`}>
+      {picking && (
+        <input type="checkbox" className="lead-check" checked={!!selected} onChange={() => onToggle!(lead.id)} aria-label={`Select ${lead.name || 'this card'}`} />
+      )}
       <Avatar lead={lead} />
-      <Link to={`/app/leads/${lead.id}`} className="grow" style={{ textDecoration: 'none' }}>
+      {wrap(<>
         <b>{lead.name || 'Unnamed lead'}</b>
         <div className="sub">{[lead.role, lead.company].filter(Boolean).join(', ')}</div>
-        <div className="time">{lead.called ? `Called · met ${time}` : `Met ${time}`}</div>
+        <div className="time">{sub ?? (lead.called ? `Called, met ${time}` : `Met ${time}`)}</div>
         {(lead.emailedAt || lead.whatsappedAt || lead.meetAt) ? (
           <div className="sent-tags">
             {lead.emailedAt ? <span className="sent-tag">✓ Email</span> : null}
@@ -57,8 +64,8 @@ export function LeadRow({ lead }: { lead: Lead }) {
             {lead.meetAt ? <span className="sent-tag">Meet {new Date(lead.meetAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span> : null}
           </div>
         ) : null}
-      </Link>
-      {lead.phone && (
+      </>)}
+      {lead.phone && !picking && (
         <a href={`tel:${lead.phone.replace(/\s/g, '')}`} className={`call-btn ${lead.priority ? '' : 'quiet'}`} aria-label={`Call ${lead.name}`}>
           <Phone size={20} />
         </a>

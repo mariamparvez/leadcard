@@ -11,7 +11,8 @@ import Landing from './pages/Landing'
 import SignIn from './pages/SignIn'
 import Home from './pages/app/Home'
 import Capture from './pages/app/Capture'
-import { AllCards, Priority } from './pages/app/Lists'
+import { AllCards, Priority, Trash } from './pages/app/Lists'
+import Dashboard from './pages/app/Dashboard'
 import LeadDetail from './pages/app/LeadDetail'
 import Settings from './pages/app/Settings'
 import Upgrade from './pages/app/Upgrade'
@@ -30,6 +31,8 @@ createRoot(document.getElementById('root')!).render(
               <Route path="priority" element={<Priority />} />
               <Route path="leads" element={<AllCards />} />
               <Route path="leads/:id" element={<LeadDetail />} />
+              <Route path="dashboard" element={<Dashboard />} />
+              <Route path="trash" element={<Trash />} />
               <Route path="settings" element={<Settings />} />
               <Route path="upgrade" element={<Upgrade />} />
             </Route>

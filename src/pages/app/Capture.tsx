@@ -49,7 +49,7 @@ function Shot({ kind, value, onPick, label, hint, autoOpen, extra }: {
 export default function Capture() {
   const nav = useNavigate()
   const toast = useToast()
-  const { activeEvent, addLead, canAddLead, openFollowUp, profile, user, leads, events, removeLead } = useStore()
+  const { activeEvent, addLead, canAddLead, openFollowUp, profile, user, leads, events, moveToTrash } = useStore()
   const [dupEdit, setDupEdit] = useState(false)
   const [step, setStep] = useState<Step>('selfie')
   const [front, setFront] = useState<Photo>()
@@ -249,10 +249,8 @@ export default function Capture() {
                     <div className="dup-actions">
                       <button type="button" className="btn btn-ghost" onClick={() => setDupEdit(true)}>Review and edit saved card</button>
                       <button type="button" className="btn btn-ghost dup-del" onClick={() => {
-                        if (window.confirm(`Delete ${dup.lead.name || 'the saved card'}? Its photos, notes and follow-up record go too. This can’t be undone.`)) {
-                          removeLead(dup.lead.id); toast('Saved card deleted. You can save this one now.')
-                        }
-                      }}>Delete saved card</button>
+                        moveToTrash([dup.lead.id]); toast('Saved card moved to Trash. You can save this one now.')
+                      }}>Move saved card to Trash</button>
                     </div>
                   )}
                 </div>

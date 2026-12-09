@@ -67,8 +67,15 @@ interface Store {
   activeEvent: LeadEvent | null
   setActiveEvent: (id: string) => void
   saveEvent: (e: LeadEvent) => void
+  /** Cards not in Trash. */
   leads: Lead[]
   eventLeads: Lead[]
+  /** Cards in Trash, newest first. */
+  trash: Lead[]
+  moveToTrash: (ids: string[]) => void
+  restore: (ids: string[]) => void
+  /** Deletes for good and frees the free-plan slots. */
+  deleteForever: (ids: string[]) => Promise<void>
   addLead: (l: Lead) => void
   updateLead: (id: string, patch: Partial<Lead>) => void
   removeLead: (id: string) => void
@@ -98,7 +105,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(demo ? currentUser() : null)
   const [ready, setReady] = useState(demo)
   const [events, setEvents] = useState<LeadEvent[]>(() => (demo ? load(EVENTS, []) : []))
-  const [leads, setLeads] = useState<Lead[]>(() => (demo ? load(LEADS, []) : []))
+  const [allLeads, setLeads] = useState<Lead[]>(() => (demo ? load(LEADS, []) : []))
   const [activeId, setActiveId] = useState<string | null>(() => load(ACTIVE, null))
   const [plan, setPlan] = useState<Plan>({ pro: false })
   // Server-side lead counter (users/{uid}/meta/usage). null = not created yet.
@@ -108,7 +115,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => save(ACTIVE, activeId), [activeId])
   useEffect(() => { if (demo) save(EVENTS, events) }, [demo, events])
-  useEffect(() => { if (demo) save(LEADS, leads) }, [demo, leads])
+  useEffect(() => { if (demo) save(LEADS, allLeads) }, [demo, allLeads])
   useEffect(() => { if (profile) save(PROFILE, profile) }, [profile])
 
   // Firebase: follow the signed-in user and their data live.
@@ -162,7 +169,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const activeEvent = events.find((e) => e.id === activeId) ?? events[0] ?? null
     const ref = (kind: 'events' | 'leads', id: string) => doc(db!, 'users', user!.uid, kind, id)
     const remote = !demo && db && user
-    const used = remote && usage !== null ? usage : leads.length
+    const leads = allLeads.filter((l) => !l.deletedAt)
+    const trash = allLeads.filter((l) => l.deletedAt).sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0))
+    const used = remote && usage !== null ? usage : allLeads.length
+    const patchMany = (ids: string[], patch: Partial<Lead>) => {
+      if (remote) {
+        for (let i = 0; i < ids.length; i += 400) {
+          const b = writeBatch(db!)
+          ids.slice(i, i + 400).forEach((id) => b.update(ref('leads', id), clean(patch)))
+          b.commit().catch(fail('update the cards'))
+        }
+      } else setLeads((all) => all.map((l) => (ids.includes(l.id) ? { ...l, ...patch } : l)))
+    }
     const limit = leadLimitFor(user?.email)
     const freeLeft = Math.max(0, limit - used)
     const usageRef = () => doc(db!, 'users', user!.uid, 'meta', 'usage')
@@ -188,6 +206,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       leads,
       eventLeads: activeEvent ? leads.filter((l) => l.eventId === activeEvent.id) : [],
+      trash,
+      moveToTrash: (ids) => patchMany(ids, { deletedAt: Date.now() }),
+      restore: (ids) => patchMany(ids, { deletedAt: 0 }),
+      deleteForever: async (ids) => {
+        if (!remote) { setLeads((all) => all.filter((l) => !ids.includes(l.id))); return }
+        // The server lets the usage counter drop by exactly one per deleted card, so delete one at a time.
+        let left = usage ?? 0
+        for (const id of ids) {
+          if (left > 0) {
+            const b = writeBatch(db!)
+            b.delete(ref('leads', id))
+            b.set(usageRef(), { count: increment(-1), last: id }, { merge: true })
+            await b.commit()
+            left -= 1
+          } else await deleteDoc(ref('leads', id))
+        }
+      },
       addLead: (l) => {
         if (remote) {
           // The lead and the usage counter are saved together; the server checks the free limit.
@@ -212,7 +247,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         } else setLeads((all) => all.filter((l) => l.id !== id))
       },
     }
-  }, [user, ready, demo, signIn, signOut, events, activeId, leads, plan, usage, profile, followUpId])
+  }, [user, ready, demo, signIn, signOut, events, activeId, allLeads, plan, usage, profile, followUpId])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

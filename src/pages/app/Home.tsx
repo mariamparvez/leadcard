@@ -70,6 +70,11 @@ export default function Home() {
           </div>
         )}
 
+        <Link to="/app/dashboard" className="usage" style={{ marginTop: 10 }}>
+          <span><b>Dashboard</b> every contact, who's followed up, and your Sheets report</span>
+          <span className="go">Open</span>
+        </Link>
+
         <div className="section-label">
           <span>Recently scanned</span>
           {eventLeads.length > 3 && <Link to="/app/leads">See all</Link>}

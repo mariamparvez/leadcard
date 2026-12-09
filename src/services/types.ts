@@ -41,6 +41,8 @@ export interface Lead {
   meetAt?: number
   meetLink?: string
   meetId?: string
+  /** When the card was moved to Trash. Missing or 0 = not in Trash. */
+  deletedAt?: number
 }
 
 /** How the user introduces themselves in follow-up messages. Set up once, before the event. */

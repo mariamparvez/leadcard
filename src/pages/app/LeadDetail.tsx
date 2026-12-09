@@ -9,7 +9,7 @@ export default function LeadDetail() {
   const { id } = useParams()
   const nav = useNavigate()
   const toast = useToast()
-  const { leads, updateLead, removeLead, openFollowUp } = useStore()
+  const { leads, updateLead, moveToTrash, openFollowUp } = useStore()
   const lead = leads.find((l) => l.id === id)
   const [params] = useSearchParams()
   const [editing, setEditing] = useState(params.get('edit') === '1')
@@ -109,8 +109,8 @@ export default function LeadDetail() {
 
         <p className="fine" style={{ marginTop: 18 }}>Met {new Date(lead.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
         <button className="danger-link" onClick={() => {
-          if (window.confirm(`Delete ${lead.name}? This can’t be undone.`)) { removeLead(lead.id); toast('Lead deleted'); nav('/app/leads') }
-        }}>Delete lead</button>
+          moveToTrash([lead.id]); toast(`${lead.name || 'Card'} moved to Trash. Restore it from Trash any time.`); nav('/app/leads')
+        }}>Move to Trash</button>
       </main>
     </>
   )

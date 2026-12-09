@@ -91,3 +91,10 @@
 .dup-del { color: var(--red-ink); }
 .dup-inline { color: var(--red-ink); font-size: 14px; margin: 0 0 8px; }
 .lead-edit { margin: 0 0 16px; }
+
+/* Batch follow-up */
+.bf-progress { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; margin: -2px 0 14px; }
+.bf-progress i { display: block; height: 100%; background: var(--red); transition: width .2s ease; }
+.bf-nav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.bf-nav .btn { justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .bf-progress i { transition: none; } }

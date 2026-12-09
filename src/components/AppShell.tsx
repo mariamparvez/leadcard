@@ -1,11 +1,11 @@
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, LayoutGrid, LogOut, ScanLine, Settings, Star } from 'lucide-react'
+import { BarChart3, CalendarDays, LayoutGrid, LogOut, ScanLine, Settings, Star, Trash2 } from 'lucide-react'
 import { eventStatus, useStore } from '../services/store'
 import { Brand, initials } from './ui'
 import FollowUpSheet from './FollowUpSheet'
 
 export default function AppShell() {
-  const { user, ready, eventLeads, activeEvent, signOut } = useStore()
+  const { user, ready, eventLeads, activeEvent, signOut, trash } = useStore()
   const loc = useLocation()
   const nav = useNavigate()
   if (!ready) return <div className="app" aria-busy="true" />
@@ -28,7 +28,9 @@ export default function AppShell() {
         <NavLink to="/app" end className="side-link"><CalendarDays size={20} /> Today's event</NavLink>
         <NavLink to="/app/priority" className="side-link"><Star size={20} /> Call first{toCall > 0 && <span className="count">{toCall}</span>}</NavLink>
         <NavLink to="/app/leads" className="side-link"><LayoutGrid size={20} /> All cards<span style={{ marginLeft: 'auto', fontSize: 13 }}>{total}</span></NavLink>
+        <NavLink to="/app/dashboard" className="side-link"><BarChart3 size={20} /> Dashboard</NavLink>
         <NavLink to="/app/settings" className="side-link"><Settings size={20} /> Event & Sheets</NavLink>
+        {trash.length > 0 && <NavLink to="/app/trash" className="side-link"><Trash2 size={20} /> Trash<span style={{ marginLeft: 'auto', fontSize: 13 }}>{trash.length}</span></NavLink>}
         <div className="side-foot">
           <div className="avatar" style={{ width: 36, height: 36, borderRadius: 8, fontSize: 13 }}>{initials(user.name)}</div>
           <div style={{ minWidth: 0, flex: 1 }}>
