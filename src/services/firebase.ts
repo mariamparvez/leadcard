@@ -1,6 +1,6 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app'
 import { getAuth, type Auth } from 'firebase/auth'
-import { getFirestore, type Firestore } from 'firebase/firestore'
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, type Firestore } from 'firebase/firestore'
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check'
 import { RECAPTCHA_SITE_KEY } from '../config'
 
@@ -28,7 +28,14 @@ export let db: Firestore | null = null
 if (firebaseReady) {
   app = initializeApp(config)
   auth = getAuth(app)
-  db = getFirestore(app)
+  // Keep a copy of the user's own cards on the device (IndexedDB): opens instantly,
+  // works offline, and saves made offline sync when the connection is back.
+  // Cleared on sign-out (see store.signOut).
+  try {
+    db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
+  } catch {
+    db = getFirestore(app) // private browsing or no IndexedDB: memory cache only
+  }
   // App Check proves requests come from this site, so card reading (Gemini) can't be abused by others.
   if (RECAPTCHA_SITE_KEY) {
     initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true })

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Profile, Lead, LeadEvent, User } from './types'
-import { collection, deleteDoc, doc, increment, onSnapshot, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { clearIndexedDbPersistence, collection, deleteDoc, doc, increment, onSnapshot, setDoc, terminate, updateDoc, writeBatch } from 'firebase/firestore'
 import { currentUser, signInWithGoogle, signOut as authSignOut, watchUser } from './auth'
 import { db, firebaseReady } from './firebase'
 import { leadLimitFor } from '../config'
@@ -163,6 +163,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await authSignOut()
     setUser(null)
+    // Wipe the on-device copy of this user's cards, so the next person on this phone can't see them.
+    if (db) {
+      try { await terminate(db); await clearIndexedDbPersistence(db) } catch { /* nothing cached */ }
+      window.location.reload()
+    }
   }, [])
 
   const value = useMemo<Store>(() => {

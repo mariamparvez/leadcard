@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, Send, Trash2, RotateCcw } from 'lucide-react'
 import { useStore } from '../../services/store'
 import { LeadRow, useToast } from '../../components/ui'
+import { useLeadSearch } from '../../services/search'
 import BatchFollowUp from '../../components/BatchFollowUp'
 import type { Lead } from '../../services/types'
 
@@ -16,20 +17,12 @@ function useSelection() {
   return { on, setOn, sel, setSel, toggle, stop }
 }
 
-function useFiltered(leads: Lead[], q: string) {
-  return useMemo(() => {
-    const s = q.trim().toLowerCase()
-    if (!s) return leads
-    return leads.filter((l) => [l.name, l.company, l.role, l.phone, l.email, l.notes].join(' ').toLowerCase().includes(s))
-  }, [leads, q])
-}
-
 function SearchBox({ q, setQ }: { q: string; setQ: (v: string) => void }) {
   return (
     <div className="search">
       <Search size={20} />
       <label className="sr-only" htmlFor="q">Search leads</label>
-      <input id="q" type="search" placeholder="Search name, company or notes" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input id="q" type="search" placeholder="Search name, company, phone, email or notes" value={q} onChange={(e) => setQ(e.target.value)} />
     </div>
   )
 }
@@ -81,16 +74,21 @@ type Filter = 'all' | 'hot' | 'todo' | 'done'
 const FILTERS: [Filter, string][] = [['all', 'All'], ['hot', 'Call first'], ['todo', 'Not followed up'], ['done', 'Followed up']]
 
 export function AllCards() {
-  const { eventLeads, trash, moveToTrash } = useStore()
+  const { eventLeads, leads, events, activeEvent, trash, moveToTrash } = useStore()
   const toast = useToast()
   const [q, setQ] = useState('')
   const [f, setF] = useState<Filter>('all')
   const pick = useSelection()
   const [batch, setBatch] = useState<string[] | null>(null)
-  const searched = useFiltered(eventLeads, q)
-  const list = searched.filter((l) => f === 'all' || (f === 'hot' ? l.priority : f === 'todo' ? notFollowedUp(l) : !notFollowedUp(l)))
-  const hot = list.filter((l) => l.priority).sort((a, b) => a.createdAt - b.createdAt)
-  const rest = list.filter((l) => !l.priority).sort((a, b) => b.createdAt - a.createdAt)
+  const evName = (id: string) => events.find((e) => e.id === id)?.name ?? ''
+  // Search every card in every event, ranked; this event's matches first, then the rest.
+  const found = useLeadSearch(leads, q, evName)
+  const keep = (l: Lead) => f === 'all' || (f === 'hot' ? l.priority : f === 'todo' ? notFollowedUp(l) : !notFollowedUp(l))
+  const searching = found !== null
+  const list = (searching ? found.filter((l) => l.eventId === activeEvent?.id) : eventLeads).filter(keep)
+  const elsewhere = searching ? found.filter((l) => l.eventId !== activeEvent?.id).filter(keep) : []
+  const hot = searching ? [] : list.filter((l) => l.priority).sort((a, b) => a.createdAt - b.createdAt)
+  const rest = searching ? list : list.filter((l) => !l.priority).sort((a, b) => b.createdAt - a.createdAt)
   const row = (l: Lead) => <LeadRow key={l.id} lead={l} {...(pick.on ? { selected: pick.sel.includes(l.id), onToggle: pick.toggle } : {})} />
   const allPicked = list.length > 0 && list.every((l) => pick.sel.includes(l.id))
 
@@ -106,7 +104,7 @@ export function AllCards() {
             ? <button className="btn btn-ghost" onClick={() => pick.setSel(allPicked ? [] : list.map((l) => l.id))}>{allPicked ? 'Clear all' : `Select all ${list.length}`}</button>
             : <button className="btn btn-ghost" onClick={() => pick.setOn(true)}>Select</button>)}
         </div>
-        {eventLeads.length > 0 && <SearchBox q={q} setQ={setQ} />}
+        {leads.length > 0 && <SearchBox q={q} setQ={setQ} />}
         {eventLeads.length > 0 && (
           <div className="filter-row" role="group" aria-label="Show">
             {FILTERS.map(([k, label]) => (
@@ -114,19 +112,22 @@ export function AllCards() {
             ))}
           </div>
         )}
-        {eventLeads.length === 0 ? (
+        {eventLeads.length === 0 && !searching ? (
           <div className="empty">
             <h3>No cards yet</h3>
             <p>Every card you scan at this event will be listed here.</p>
             <Link to="/app/scan" className="btn btn-primary">Scan a lead</Link>
           </div>
-        ) : list.length === 0 ? (
-          <div className="empty"><h3>No matches</h3><p>{q ? `Nothing matches “${q}”. Try a first name or company.` : 'No cards in this view yet.'}</p></div>
+        ) : list.length === 0 && elsewhere.length === 0 ? (
+          <div className="empty"><h3>No matches</h3><p>{q ? `Nothing matches “${q}” in any event. Try part of a name, company, email or phone number.` : 'No cards in this view yet.'}</p></div>
         ) : (
           <>
+            {searching && <p className="page-sub" aria-live="polite" style={{ margin: '0 0 8px' }}>{list.length + elsewhere.length} {list.length + elsewhere.length === 1 ? 'match' : 'matches'}, best first</p>}
             {hot.length > 0 && <div className="leads">{hot.map(row)}</div>}
             {hot.length > 0 && rest.length > 0 && <div className="divider-label">Everyone else</div>}
             {rest.length > 0 && <div className="leads">{rest.map(row)}</div>}
+            {elsewhere.length > 0 && <div className="divider-label">From other events</div>}
+            {elsewhere.length > 0 && <div className="leads">{elsewhere.map((l) => <LeadRow key={l.id} lead={l} sub={evName(l.eventId)} />)}</div>}
           </>
         )}
       </main>
